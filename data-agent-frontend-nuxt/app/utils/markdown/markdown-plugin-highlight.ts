@@ -40,8 +40,8 @@ const highlightPlugin = (md: MarkdownIt) => {
 	const originalFence = md.renderer.rules.fence!.bind(md.renderer.rules);
 	md.renderer.rules.fence = (tokens, idx, options, env, slf) => {
 		const token = tokens[idx];
-		const code = token.content;
-		const lang = token.info.trim();
+		const code = token?.content || "";
+		const lang = token?.info.trim() || 'plaintext';
 
 		if (lang === 'echarts') {
 			return originalFence(tokens, idx, options, env, slf);
@@ -65,7 +65,9 @@ const highlightPlugin = (md: MarkdownIt) => {
 		};
 
 		const langLabel = lang ? lang.toUpperCase() : 'TEXT';
-		const langClass = lang ? lang.toLowerCase().replace(/[^a-z0-9_-]+/g, '') : 'plaintext';
+		const langClass = lang
+			? lang.toLowerCase().replace(/[^a-z0-9_-]+/g, '')
+			: 'plaintext';
 
 		return `<div class="code-block-wrapper">
 			<div class="code-block-header">
