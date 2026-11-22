@@ -201,10 +201,13 @@ class BusinessKnowledgeServiceImplTest {
 		dto.setBusinessTerm("Updated Term");
 		dto.setDescription("Updated desc");
 		dto.setSynonyms("syn1,syn2");
+		dto.setSqlFragment("SUM(amount)");
 
 		BusinessKnowledgeVO result = service.updateKnowledge(1L, dto);
 		assertNotNull(result);
 		assertEquals("Updated Term", testKnowledge.getBusinessTerm());
+		assertEquals("syn1,syn2", testKnowledge.getSynonyms());
+		assertEquals("SUM(amount)", testKnowledge.getSqlFragment());
 	}
 
 	@Test

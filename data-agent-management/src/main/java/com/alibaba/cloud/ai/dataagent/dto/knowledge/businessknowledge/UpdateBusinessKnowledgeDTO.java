@@ -37,6 +37,11 @@ public class UpdateBusinessKnowledgeDTO {
 	// Synonyms, comma separated
 	private String synonyms;
 
+	/**
+	 * 相关的 SQL 片段
+	 */
+	private String sqlFragment;
+
 	@NotNull(message = "Agent ID cannot be Null")
 	private Long agentId;
 
