@@ -48,7 +48,8 @@ public interface BusinessKnowledgeMapper {
 			WHERE agent_id = #{agentId} AND is_deleted = 0
 			  AND (business_term LIKE CONCAT('%', #{keyword}, '%')
 			    OR description LIKE CONCAT('%', #{keyword}, '%')
-			    OR synonyms LIKE CONCAT('%', #{keyword}, '%'))
+			    OR synonyms LIKE CONCAT('%', #{keyword}, '%')
+			    OR sql_fragment LIKE CONCAT('%', #{keyword}, '%'))
 			ORDER BY created_time DESC
 			""")
 	List<BusinessKnowledge> searchInAgent(@Param("agentId") Long agentId, @Param("keyword") String keyword);

@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS business_knowledge (
   business_term VARCHAR(255) NOT NULL COMMENT '业务名词',
   description TEXT COMMENT '描述',
   synonyms TEXT COMMENT '同义词，逗号分隔',
+  sql_fragment VARCHAR(500) NOT NULL DEFAULT '' COMMENT '相关的SQL片段',
   is_recall INT DEFAULT 1 COMMENT '是否召回：0-不召回，1-召回',
   agent_id INT NOT NULL COMMENT '关联的智能体ID',
   created_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

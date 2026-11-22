@@ -35,7 +35,6 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.StringUtils;
 
 import java.io.File;
 import java.io.InputStream;
@@ -128,8 +127,12 @@ public class BusinessKnowledgeServiceImpl implements BusinessKnowledgeService {
 		// 更新属性
 		knowledge.setBusinessTerm(knowledgeDTO.getBusinessTerm());
 		knowledge.setDescription(knowledgeDTO.getDescription());
-		if (StringUtils.hasText(knowledgeDTO.getSynonyms()))
+		if (knowledgeDTO.getSynonyms() != null) {
 			knowledge.setSynonyms(knowledgeDTO.getSynonyms());
+		}
+		if (knowledgeDTO.getSqlFragment() != null) {
+			knowledge.setSqlFragment(knowledgeDTO.getSqlFragment());
+		}
 
 		// 设置初始状态为处理中
 		knowledge.setEmbeddingStatus(EmbeddingStatus.PROCESSING);

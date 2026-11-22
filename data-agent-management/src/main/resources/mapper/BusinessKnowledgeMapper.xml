@@ -28,6 +28,7 @@
             <if test="businessTerm != null">business_term = #{businessTerm},</if>
             <if test="description != null">description = #{description},</if>
             <if test="synonyms != null">synonyms = #{synonyms},</if>
+            <if test="sqlFragment != null">sql_fragment = #{sqlFragment},</if>
             <if test="isRecall != null">is_recall = #{isRecall},</if>
             <if test="agentId != null">agent_id = #{agentId},</if>
             <if test="embeddingStatus != null">embedding_status = #{embeddingStatus},</if>

@@ -154,25 +154,21 @@
 					</v-chip>
 				</template>
 
-				<!-- 同义词：超长截断 -->
+				<!-- 同义词数组 -->
 				<!-- eslint-disable-next-line vue/valid-v-slot -->
 				<template #item.synonyms="{ item }">
-					<v-tooltip
-						v-if="item.synonyms && item.synonyms.length > 30"
-						:text="item.synonyms"
-						location="top"
-					>
-						<template #activator="{ props }">
-							<span
-								v-bind="props"
-								class="text-truncate d-inline-block"
-								style="max-width: 160px; cursor: help"
-							>
-								{{ item.synonyms }}
-							</span>
-						</template>
-					</v-tooltip>
-					<span v-else>{{ item.synonyms || '—' }}</span>
+					<div v-if="item.synonyms?.length" class="d-flex flex-wrap ga-1">
+						<v-chip
+							v-for="(synonym, index) in item.synonyms"
+							:key="`${item.id}-${index}`"
+							size="x-small"
+							variant="tonal"
+							color="blue-grey"
+						>
+							{{ synonym }}
+						</v-chip>
+					</div>
+					<span v-else>—</span>
 				</template>
 
 				<!-- 描述：超长截断 -->
@@ -196,6 +192,25 @@
 					<span v-else>{{ item.description || '—' }}</span>
 				</template>
 
+				<!-- SQL 片段：单行截断，悬浮查看高亮内容 -->
+				<!-- eslint-disable-next-line vue/valid-v-slot -->
+				<template #item.sqlFragment="{ item }">
+					<v-tooltip
+						v-if="item.sqlFragment"
+						location="top"
+						max-width="640"
+						:open-delay="250"
+					>
+						<template #activator="{ props }">
+							<span v-bind="props" class="sql-fragment-cell" tabindex="0">
+								{{ item.sqlFragment }}
+							</span>
+						</template>
+						<SqlFragmentPreview :sql="item.sqlFragment" />
+					</v-tooltip>
+					<span v-else>—</span>
+				</template>
+
 				<!-- 操作列 -->
 				<!-- eslint-disable-next-line vue/valid-v-slot -->
 				<template #item.actions="{ item }">
@@ -204,28 +219,37 @@
 							size="small"
 							variant="text"
 							color="blue-darken-1"
-							icon="mdi-pencil"
+							aria-label="编辑"
 							@click="editKnowledge(item)"
-						/>
+						>
+							<v-icon icon="mdi-pencil" />
+							<v-tooltip activator="parent" location="top">编辑</v-tooltip>
+						</v-btn>
 						<v-btn
 							v-if="item.embeddingStatus === 'FAILED'"
 							size="small"
 							variant="text"
 							color="orange-darken-1"
-							icon="mdi-reload"
+							aria-label="重试向量化"
 							:loading="
 								item.id !== undefined ? retryLoadingMap[item.id] : false
 							"
 							@click="retryEmbedding(item)"
-						/>
+						>
+							<v-icon icon="mdi-reload" />
+							<v-tooltip activator="parent" location="top"
+								>重试向量化</v-tooltip
+							>
+						</v-btn>
 						<v-btn
 							v-if="item.isRecall"
 							size="small"
 							variant="text"
 							color="grey-darken-1"
-							icon="mdi-bookmark-off"
+							aria-label="取消召回"
 							@click="toggleRecall(item, false)"
 						>
+							<v-icon icon="mdi-bookmark-off" />
 							<v-tooltip activator="parent" location="top">取消召回</v-tooltip>
 						</v-btn>
 						<v-btn
@@ -233,18 +257,22 @@
 							size="small"
 							variant="text"
 							color="blue-darken-1"
-							icon="mdi-bookmark-plus"
+							aria-label="设为召回"
 							@click="toggleRecall(item, true)"
 						>
+							<v-icon icon="mdi-bookmark-plus" />
 							<v-tooltip activator="parent" location="top">设为召回</v-tooltip>
 						</v-btn>
 						<v-btn
 							size="small"
 							variant="text"
 							color="red-darken-1"
-							icon="mdi-delete"
+							aria-label="删除"
 							@click="deleteKnowledge(item)"
-						/>
+						>
+							<v-icon icon="mdi-delete" />
+							<v-tooltip activator="parent" location="top">删除</v-tooltip>
+						</v-btn>
 					</div>
 				</template>
 
@@ -335,11 +363,27 @@
 								同义词
 							</p>
 							<v-textarea
-								v-model="knowledgeForm.synonyms"
+								v-model="synonymsInput"
 								placeholder="请输入同义词，多个同义词用逗号分隔，例如：MAU, 月活, 月活跃用户数"
 								variant="outlined"
 								density="compact"
 								rows="2"
+								hide-details="auto"
+							/>
+						</div>
+
+						<div>
+							<p class="text-body-2 font-weight-medium text-grey-darken-2 mb-2">
+								SQL 片段
+							</p>
+							<v-textarea
+								v-model="knowledgeForm.sqlFragment"
+								placeholder="请输入与业务术语相关的 SQL 片段，例如：SUM(order_amount)"
+								variant="outlined"
+								density="compact"
+								rows="3"
+								auto-grow
+								maxlength="500"
 								hide-details="auto"
 							/>
 						</div>
@@ -377,7 +421,7 @@ import businessKnowledgeService, {
 	type CreateBusinessKnowledgeDTO,
 	type UpdateBusinessKnowledgeDTO,
 } from '~/services/businessKnowledge/index';
-import { useCrudPage } from '~/composables/useCrudPage/index';
+import { useCrudPage } from '~/composables/useCrudPage';
 
 // ——— 常量 ———
 const DEFAULT_AGENT_ID = 0;
@@ -395,6 +439,7 @@ const refreshLoading = ref(false);
 const syncPendingLoading = ref(false);
 const searchKeyword = ref('');
 const currentEditId = ref<number | null>(null);
+const synonymsInput = ref('');
 const retryLoadingMap = ref<Record<number, boolean>>({});
 
 // ——— useCrudPage ———
@@ -404,7 +449,6 @@ const {
 	items: businessKnowledgeList,
 	dialogVisible,
 	isEdit,
-	formRef,
 	formData: knowledgeForm,
 	loadItems: loadBusinessKnowledge,
 	openCreateDialog: _openCreateDialog,
@@ -434,7 +478,8 @@ const {
 	defaultFormFactory: () => ({
 		businessTerm: '',
 		description: '',
-		synonyms: '',
+		synonyms: [],
+		sqlFragment: '',
 		isRecall: false,
 		agentId: agentId.value,
 	}),
@@ -444,6 +489,7 @@ function openCreateDialog() {
 	// Ensure agentId is current before opening
 	_openCreateDialog();
 	knowledgeForm.value.agentId = agentId.value;
+	synonymsInput.value = '';
 }
 
 // ——— 表格列定义 ———
@@ -452,6 +498,7 @@ const headers = [
 	{ title: '业务名词', key: 'businessTerm', minWidth: '130px' },
 	{ title: '描述', key: 'description', minWidth: '180px', sortable: false },
 	{ title: '同义词', key: 'synonyms', minWidth: '160px', sortable: false },
+	{ title: 'SQL 片段', key: 'sqlFragment', width: '220px', sortable: false },
 	{
 		title: '向量化状态',
 		key: 'embeddingStatus',
@@ -501,6 +548,7 @@ function handleClearSearch() {
 
 function editKnowledge(knowledge: BusinessKnowledgeVO) {
 	currentEditId.value = knowledge.id ?? null;
+	synonymsInput.value = knowledge.synonyms.join(', ');
 	openEditDialog(knowledge);
 }
 
@@ -508,14 +556,16 @@ async function saveKnowledge() {
 	const createData: CreateBusinessKnowledgeDTO = {
 		businessTerm: knowledgeForm.value.businessTerm,
 		description: knowledgeForm.value.description,
-		synonyms: knowledgeForm.value.synonyms,
+		synonyms: synonymsInput.value,
+		sqlFragment: knowledgeForm.value.sqlFragment,
 		isRecall: knowledgeForm.value.isRecall,
 		agentId: agentId.value,
 	};
 	const updateData: UpdateBusinessKnowledgeDTO = {
 		businessTerm: knowledgeForm.value.businessTerm,
 		description: knowledgeForm.value.description,
-		synonyms: knowledgeForm.value.synonyms,
+		synonyms: synonymsInput.value,
+		sqlFragment: knowledgeForm.value.sqlFragment,
 		agentId: agentId.value,
 	};
 	const ok = await saveItem(createData, updateData, currentEditId.value);
@@ -599,9 +649,7 @@ function handleRefreshVectorStore() {
 					);
 				$tip(
 					result ? '向量库重建成功' : '向量库重建失败',
-					result
-						? undefined
-						: { color: 'error', icon: 'mdi-alert-circle' },
+					result ? undefined : { color: 'error', icon: 'mdi-alert-circle' },
 				);
 			} catch {
 				$tip('向量库重建失败', { color: 'error', icon: 'mdi-alert-circle' });
@@ -615,13 +663,16 @@ function handleRefreshVectorStore() {
 function handleSyncPendingKnowledge() {
 	showConfirm({
 		title: '确认同步待处理知识',
-		message: '仅同步当前智能体中处于等待状态的召回知识，不会重复计算已完成向量。',
+		message:
+			'仅同步当前智能体中处于等待状态的召回知识，不会重复计算已完成向量。',
 		confirmText: '开始同步',
 		icon: 'mdi-sync',
 		onConfirm: async () => {
 			syncPendingLoading.value = true;
 			try {
-				const result = await businessKnowledgeService.syncPendingKnowledge(agentId.value);
+				const result = await businessKnowledgeService.syncPendingKnowledge(
+					agentId.value,
+				);
 				$tip(
 					result ? '已触发待处理知识同步' : '同步失败',
 					result ? undefined : { color: 'error', icon: 'mdi-alert-circle' },
@@ -640,4 +691,13 @@ function handleSyncPendingKnowledge() {
 onMounted(() => loadBusinessKnowledge());
 </script>
 
-<style scoped></style>
+<style scoped>
+.sql-fragment-cell {
+	display: block;
+	max-width: 200px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: help;
+}
+</style>

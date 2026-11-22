@@ -31,8 +31,10 @@ export interface BusinessKnowledgeVO {
   businessTerm: string;
   /** 术语描述 */
   description: string;
-  /** 同义词 (逗号分隔) */
-  synonyms: string;
+  /** 同义词列表 */
+  synonyms: string[];
+  /** 相关 SQL 片段 */
+  sqlFragment: string;
   /** 是否召回 */
   isRecall: boolean;
   /** 关联的智能体 ID */
@@ -57,6 +59,8 @@ export interface CreateBusinessKnowledgeDTO {
   description: string;
   /** 同义词 */
   synonyms: string;
+  /** 相关 SQL 片段 */
+  sqlFragment: string;
   /** 是否召回 */
   isRecall: boolean;
   /** 智能体 ID */
@@ -73,6 +77,8 @@ export interface UpdateBusinessKnowledgeDTO {
   description: string;
   /** 同义词 */
   synonyms: string;
+  /** 相关 SQL 片段 */
+  sqlFragment: string;
   /** 智能体 ID */
   agentId: number;
 }
@@ -89,15 +95,21 @@ class BusinessKnowledgeService {
    * @param {string} [keyword] - 搜索关键词
    * @returns {Promise<BusinessKnowledgeVO[]>} 术语列表
    */
-  async list(agentId: number, keyword?: string): Promise<BusinessKnowledgeVO[]> {
+  async list(
+    agentId: number,
+    keyword?: string,
+  ): Promise<BusinessKnowledgeVO[]> {
     try {
       const params: Record<string, string> = { agentId: agentId.toString() };
       if (keyword) {
         params.keyword = keyword;
       }
-      const response = await axios.get<ApiResponse<BusinessKnowledgeVO[]>>(API_BASE_URL, {
-        params,
-      });
+      const response = await axios.get<ApiResponse<BusinessKnowledgeVO[]>>(
+        API_BASE_URL,
+        {
+          params,
+        },
+      );
       return response.data.data || [];
     } catch (error) {
       console.error('Failed to fetch business knowledge list:', error);
@@ -112,7 +124,9 @@ class BusinessKnowledgeService {
    */
   async get(id: number): Promise<BusinessKnowledgeVO | null> {
     try {
-      const response = await axios.get<ApiResponse<BusinessKnowledgeVO>>(`${API_BASE_URL}/${id}`);
+      const response = await axios.get<ApiResponse<BusinessKnowledgeVO>>(
+        `${API_BASE_URL}/${id}`,
+      );
       return response.data.data || null;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
@@ -127,8 +141,13 @@ class BusinessKnowledgeService {
    * @param {CreateBusinessKnowledgeDTO} knowledge - 术语信息
    * @returns {Promise<BusinessKnowledgeVO>} 创建成功的术语详情
    */
-  async create(knowledge: CreateBusinessKnowledgeDTO): Promise<BusinessKnowledgeVO> {
-    const response = await axios.post<ApiResponse<BusinessKnowledgeVO>>(API_BASE_URL, knowledge);
+  async create(
+    knowledge: CreateBusinessKnowledgeDTO,
+  ): Promise<BusinessKnowledgeVO> {
+    const response = await axios.post<ApiResponse<BusinessKnowledgeVO>>(
+      API_BASE_URL,
+      knowledge,
+    );
     return response.data.data!;
   }
 
@@ -163,7 +182,9 @@ class BusinessKnowledgeService {
    */
   async delete(id: number): Promise<boolean> {
     try {
-      const response = await axios.delete<ApiResponse<boolean>>(`${API_BASE_URL}/${id}`);
+      const response = await axios.delete<ApiResponse<boolean>>(
+        `${API_BASE_URL}/${id}`,
+      );
       return response.data.success;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
@@ -180,9 +201,13 @@ class BusinessKnowledgeService {
    * @returns {Promise<boolean>} 是否操作成功
    */
   async recallKnowledge(id: number, isRecall: boolean): Promise<boolean> {
-    const response = await axios.post<ApiResponse<boolean>>(`${API_BASE_URL}/recall/${id}`, null, {
-      params: { isRecall },
-    });
+    const response = await axios.post<ApiResponse<boolean>>(
+      `${API_BASE_URL}/recall/${id}`,
+      null,
+      {
+        params: { isRecall },
+      },
+    );
     return response.data.success;
   }
 
@@ -226,4 +251,8 @@ class BusinessKnowledgeService {
 }
 
 export default new BusinessKnowledgeService();
-export type { BusinessKnowledgeVO, CreateBusinessKnowledgeDTO, UpdateBusinessKnowledgeDTO };
+export type {
+  BusinessKnowledgeVO,
+  CreateBusinessKnowledgeDTO,
+  UpdateBusinessKnowledgeDTO,
+};
