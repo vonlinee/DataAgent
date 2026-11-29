@@ -251,8 +251,3 @@ class BusinessKnowledgeService {
 }
 
 export default new BusinessKnowledgeService();
-export type {
-  BusinessKnowledgeVO,
-  CreateBusinessKnowledgeDTO,
-  UpdateBusinessKnowledgeDTO,
-};
