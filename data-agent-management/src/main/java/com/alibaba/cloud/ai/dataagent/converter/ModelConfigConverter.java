@@ -40,6 +40,7 @@ public class ModelConfigConverter {
 			.modelName(entity.getModelName())
 			.temperature(entity.getTemperature())
 			.maxTokens(entity.getMaxTokens())
+			.thinkingBudget(entity.getThinkingBudget())
 			.isActive(entity.getIsActive())
 			.apiKey(entity.getApiKey())
 			.modelType(entity.getModelType().getCode())
@@ -81,6 +82,7 @@ public class ModelConfigConverter {
 		entity.setModelName(dto.getModelName());
 		entity.setTemperature(dto.getTemperature());
 		entity.setMaxTokens(dto.getMaxTokens());
+		entity.setThinkingBudget(dto.getThinkingBudget() == null ? 4096 : dto.getThinkingBudget());
 		entity.setModelType(ModelType.fromCode(dto.getModelType()));
 		entity.setCompletionsPath(dto.getCompletionsPath());
 		entity.setEmbeddingsPath(dto.getEmbeddingsPath());

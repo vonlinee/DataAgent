@@ -92,6 +92,8 @@ public class AiModelRegistry {
 }
 ```
 
+The model configuration field `thinkingBudget` controls the Agentic deep-thinking budget for chat models. It defaults to 4096 and is passed to the DashScope model when deep thinking is enabled. Existing environments must apply `scripts/sql/mysql/20261130/add_model_thinking_budget.sql` or `scripts/sql/h2/20261130/add_model_thinking_budget.sql` in date order.
+
 ### 3. Vector Retrieval Service
 
 `AgentVectorStoreService` provides a unified vector retrieval interface:

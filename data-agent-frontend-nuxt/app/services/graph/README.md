@@ -38,6 +38,8 @@ export interface GraphRequest {
 	rejectedPlan: boolean;
 	/** 是否仅执行 NL2SQL */
 	nl2sqlOnly: boolean;
+	/** 是否启用模型深度思考（Agentic 请求可选） */
+	thinking?: boolean;
 }
 ```
 

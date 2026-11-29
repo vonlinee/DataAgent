@@ -17,20 +17,8 @@
 /**
  * @description 数据源管理服务，处理基础数据源的增删改查、连接测试及逻辑外键管理
  */
-
 import axios from 'axios';
-
-/**
- * @description 通用 API 响应结构
- */
-export interface ApiResponse<T> {
-	/** 是否成功 */
-	success: boolean;
-	/** 提示消息 */
-	message?: string;
-	/** 返回数据 */
-	data?: T;
-}
+import type { ApiResponse } from '~/services/common';
 
 /**
  * @description 数据源实体接口

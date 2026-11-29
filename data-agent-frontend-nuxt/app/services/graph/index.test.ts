@@ -112,4 +112,37 @@ describe('GraphService.streamSearch', () => {
 
 		expect(MockEventSource.instances[0]?.url).toContain('datasourceId=12');
 	});
+
+	it('includes the selected thinking mode in the stream request', async () => {
+		await graphService.streamSearch(
+			{
+				agentId: '4',
+				conversationId: 'conversation-1',
+				query: 'hello',
+				humanFeedback: false,
+				rejectedPlan: false,
+				nl2sqlOnly: false,
+				thinking: true,
+			},
+			async () => undefined,
+		);
+
+		expect(MockEventSource.instances[0]?.url).toContain('thinking=true');
+	});
+
+	it('leaves thinking mode unset for existing workflow requests', async () => {
+		await graphService.streamSearch(
+			{
+				agentId: '4',
+				conversationId: 'conversation-1',
+				query: 'hello',
+				humanFeedback: false,
+				rejectedPlan: false,
+				nl2sqlOnly: false,
+			},
+			async () => undefined,
+		);
+
+		expect(MockEventSource.instances[0]?.url).not.toContain('thinking=');
+	});
 });

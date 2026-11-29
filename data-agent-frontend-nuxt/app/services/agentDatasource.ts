@@ -16,12 +16,7 @@
 
 import { $fetch } from 'ofetch';
 import type { Datasource } from './datasource';
-
-export interface ApiResponse<T> {
-	success: boolean;
-	message?: string;
-	data?: T;
-}
+import type { ApiResponse } from '~/services/common';
 
 export interface AgentDatasource {
 	id?: number;

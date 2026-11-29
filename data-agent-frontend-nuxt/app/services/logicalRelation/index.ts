@@ -19,7 +19,7 @@
  */
 
 import axios from 'axios';
-import type { ApiResponse } from './common';
+import type { ApiResponse } from '~/services/common';
 
 /**
  * @description 逻辑外键关系实体接口

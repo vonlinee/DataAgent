@@ -153,11 +153,13 @@ class ModelConfigDataServiceImplTest {
 		dto.setBaseUrl("http://new.com");
 		dto.setApiKey("new-key");
 		dto.setProvider("openai");
+		dto.setThinkingBudget(8192);
 
 		ModelConfig result = service.updateConfigInDb(dto);
 
 		assertEquals("new-model", result.getModelName());
 		assertEquals("new-key", result.getApiKey());
+		assertEquals(8192, result.getThinkingBudget());
 		verify(modelConfigMapper).updateById(existing);
 	}
 

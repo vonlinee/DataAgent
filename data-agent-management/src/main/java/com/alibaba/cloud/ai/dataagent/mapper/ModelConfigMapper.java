@@ -24,7 +24,7 @@ import java.util.List;
 public interface ModelConfigMapper {
 
 	@Select("""
-			SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens,
+			SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens, thinking_budget,
 			       model_type, completions_path, embeddings_path, created_time, updated_time, is_deleted,
 			       proxy_enabled, proxy_host, proxy_port, proxy_username, proxy_password
 			FROM model_config WHERE is_deleted = 0 ORDER BY created_time DESC
@@ -32,7 +32,7 @@ public interface ModelConfigMapper {
 	List<ModelConfig> findAll();
 
 	@Select("""
-			SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens,
+			SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens, thinking_budget,
 			       model_type, completions_path, embeddings_path, created_time, updated_time, is_deleted,
 			       proxy_enabled, proxy_host, proxy_port, proxy_username, proxy_password
 			FROM model_config WHERE id = #{id} AND is_deleted = 0
@@ -40,7 +40,7 @@ public interface ModelConfigMapper {
 	ModelConfig findById(Integer id);
 
 	@Select("""
-			SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens,
+			SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens, thinking_budget,
 			       model_type, completions_path, embeddings_path, created_time, updated_time, is_deleted,
 			       proxy_enabled, proxy_host, proxy_port, proxy_username, proxy_password
 			FROM model_config WHERE model_type = #{modelType} AND is_active = 1 AND is_deleted = 0 LIMIT 1
@@ -52,7 +52,7 @@ public interface ModelConfigMapper {
 
 	@Select("""
 			<script>
-			   SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens,
+			   SELECT id, provider, base_url, api_key, model_name, temperature, is_active, max_tokens, thinking_budget,
 			          model_type, completions_path, embeddings_path, created_time, updated_time, is_deleted,
 			          proxy_enabled, proxy_host, proxy_port, proxy_username, proxy_password
 			   FROM model_config
@@ -84,10 +84,10 @@ public interface ModelConfigMapper {
 			@Param("modelType") String modelType);
 
 	@Insert("""
-			INSERT INTO model_config (provider, base_url, api_key, model_name, temperature, is_active, max_tokens,
+			INSERT INTO model_config (provider, base_url, api_key, model_name, temperature, is_active, max_tokens, thinking_budget,
 			                         model_type, completions_path, embeddings_path, created_time, updated_time, is_deleted,
 			                         proxy_enabled, proxy_host, proxy_port, proxy_username, proxy_password)
-			VALUES (#{provider}, #{baseUrl}, #{apiKey}, #{modelName}, #{temperature}, #{isActive}, #{maxTokens},
+			VALUES (#{provider}, #{baseUrl}, #{apiKey}, #{modelName}, #{temperature}, #{isActive}, #{maxTokens}, #{thinkingBudget},
 			        #{modelType}, #{completionsPath}, #{embeddingsPath}, NOW(), NOW(), 0,
 			        #{proxyEnabled}, #{proxyHost}, #{proxyPort}, #{proxyUsername}, #{proxyPassword})
 			""")
@@ -105,6 +105,7 @@ public interface ModelConfigMapper {
 			            <if test='temperature != null'>temperature = #{temperature},</if>
 			            <if test='isActive != null'>is_active = #{isActive},</if>
 			            <if test='maxTokens != null'>max_tokens = #{maxTokens},</if>
+			            <if test='thinkingBudget != null'>thinking_budget = #{thinkingBudget},</if>
 			            <if test='modelType != null'>model_type = #{modelType},</if>
 			            <if test='completionsPath != null'>completions_path = #{completionsPath},</if>
 			            <if test='embeddingsPath != null'>embeddings_path = #{embeddingsPath},</if>

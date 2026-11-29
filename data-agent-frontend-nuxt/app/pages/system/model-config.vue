@@ -373,6 +373,17 @@
 									:rules="[rules.maxTokens]"
 								/>
 							</v-col>
+							<v-col v-if="form.modelType === 'CHAT'" cols="6">
+								<span class="custom-label">思考预算 Token 数</span>
+								<v-text-field
+									v-model.number="form.thinkingBudget"
+									type="number"
+									variant="outlined"
+									density="compact"
+									hide-details
+									:rules="[rules.thinkingBudget]"
+								/>
+							</v-col>
 						</v-row>
 					</v-form>
 				</v-card-text>
@@ -441,6 +452,7 @@ const form = reactive<ModelConfig>({
 	modelType: 'CHAT',
 	temperature: 0,
 	maxTokens: 2000,
+	thinkingBudget: 4096,
 	completionsPath: '',
 	embeddingsPath: '',
 	isActive: false,
@@ -463,6 +475,10 @@ const rules = {
 			: '该字段为必填项',
 	maxTokens: (value: number) =>
 		value >= 100 && value <= 10000 ? true : 'Token 范围需在 100 - 10000 之间',
+	thinkingBudget: (value: number) =>
+		value >= 1 && value <= 32768
+			? true
+			: '思考预算范围需在 1 - 32768 之间',
 };
 
 const dialogTitle = computed(() =>
@@ -489,6 +505,7 @@ const resetForm = (type: ModelType) => {
 	form.modelType = type;
 	form.temperature = 0;
 	form.maxTokens = 2000;
+	form.thinkingBudget = 4096;
 	form.completionsPath = '';
 	form.embeddingsPath = '';
 	form.isActive = false;
@@ -524,7 +541,10 @@ const handleEdit = (model: ModelConfig) => {
 	dialog.presetTab = model.modelType;
 	storedApiKeyMask.value = model.apiKey || '';
 	showApiKey.value = false;
-	Object.assign(form, model, { apiKey: '' });
+	Object.assign(form, model, {
+		apiKey: '',
+		thinkingBudget: model.thinkingBudget ?? 4096,
+	});
 };
 
 const closeDialog = () => {

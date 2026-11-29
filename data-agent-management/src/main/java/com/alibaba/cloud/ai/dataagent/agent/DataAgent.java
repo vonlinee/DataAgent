@@ -55,6 +55,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 class DataAgent {
 
+    private static final int DEFAULT_THINKING_BUDGET = 4096;
+
     static final class DatasourceSystemPromptMiddleware implements MiddlewareBase {
 
         @Override
@@ -86,15 +88,18 @@ class DataAgent {
 
     private Integer configuredMaxLoopCount;
 
+    private Boolean configuredThinking;
+
     public DataAgent(ModelConfigDTO configDTO) {
         this.config = configDTO;
     }
 
-    private synchronized ReActAgent getAgent(ModelConfigDTO config, Agent agent) {
+    private synchronized ReActAgent getAgent(ModelConfigDTO config, Agent agent, boolean thinking) {
         int maxLoopCount = resolveMaxLoopCount(agent);
         if (this.reActAgent != null && Objects.equals(this.configuredAgentId, agent.getId())
                 && Objects.equals(this.configuredPrompt, agent.getPrompt())
-                && Objects.equals(this.configuredMaxLoopCount, maxLoopCount)) {
+                && Objects.equals(this.configuredMaxLoopCount, maxLoopCount)
+                && Objects.equals(this.configuredThinking, thinking)) {
             return this.reActAgent;
         }
         if (config == null) {
@@ -106,14 +111,15 @@ class DataAgent {
         // Keep one AgentScope instance per conversation so its internal ReAct state can be
         // reused by subsequent turns. ReActAgent performs the Reasoning -> Action -> Observation
         // loop inside streamEvents, bounded by maxIters configured below.
-        this.reActAgent = createAgent(config, agent);
+        this.reActAgent = createAgent(config, agent, thinking);
         this.configuredAgentId = agent.getId();
         this.configuredPrompt = agent.getPrompt();
         this.configuredMaxLoopCount = maxLoopCount;
+        this.configuredThinking = thinking;
         return this.reActAgent;
     }
 
-    private ReActAgent createAgent(ModelConfigDTO config, Agent agent) {
+    private ReActAgent createAgent(ModelConfigDTO config, Agent agent, boolean thinking) {
         Toolkit toolkit = new Toolkit();
         SpringAIAgentScopeToolBridge.registerTools(toolkit,
                 TodoWriteTool.class,
@@ -154,7 +160,7 @@ class DataAgent {
                 .maxAttempts(1)
                 .build();
 
-        Model model = buildModel(config);
+        Model model = buildModel(config, thinking);
         return ReActAgent.builder()
                 .name(agent.getName())
                 .sysPrompt(resolveSystemPrompt(agent))
@@ -168,8 +174,11 @@ class DataAgent {
                 .build();
     }
 
-    private Model buildModel(ModelConfigDTO config) {
-        GenerateOptions.Builder generateOptions = GenerateOptions.builder().thinkingBudget(4096);
+    private Model buildModel(ModelConfigDTO config, boolean thinking) {
+        GenerateOptions.Builder generateOptions = GenerateOptions.builder();
+        if (thinking) {
+            generateOptions.thinkingBudget(resolveThinkingBudget(config));
+        }
         if (config.getTemperature() != null) {
             generateOptions.temperature(config.getTemperature());
         }
@@ -191,7 +200,7 @@ class DataAgent {
                     .modelName(config.getModelName())
                     .baseUrl(resolveDashScopeBaseUrl(config.getBaseUrl()))
                     .stream(true)
-                    .enableThinking(true)
+                    .enableThinking(thinking)
                     .formatter(new DashScopeChatFormatter())
                     .defaultOptions(generateOptions.build());
             if (Boolean.TRUE.equals(config.getProxyEnabled())) {
@@ -209,6 +218,10 @@ class DataAgent {
 
     static String resolveSystemPrompt(Agent agent) {
         return agent.getPrompt().strip();
+    }
+
+    static int resolveThinkingBudget(ModelConfigDTO config) {
+        return config.getThinkingBudget() == null ? DEFAULT_THINKING_BUDGET : config.getThinkingBudget();
     }
 
     static int resolveMaxLoopCount(Agent agent) {
@@ -240,7 +253,7 @@ class DataAgent {
         RunState state = new RunState(agentId, conversationId, runId);
         ReActAgent currentAgent;
         try {
-            currentAgent = getAgent(config, agent);
+            currentAgent = getAgent(config, agent, agentRequest.isThinking());
         } catch (RuntimeException ex) {
             return Flux.just(errorEvent(state, ex.getMessage() == null ? "Agentic 服务不可用。" : ex.getMessage()));
         }

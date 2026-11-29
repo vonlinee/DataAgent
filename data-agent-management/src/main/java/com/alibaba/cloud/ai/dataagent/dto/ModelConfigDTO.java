@@ -17,6 +17,8 @@ package com.alibaba.cloud.ai.dataagent.dto;
 
 import com.alibaba.cloud.ai.dataagent.annotation.InEnum;
 import com.alibaba.cloud.ai.dataagent.enums.ModelType;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -57,6 +59,11 @@ public class ModelConfigDTO {
 
 	@Builder.Default
 	private Integer maxTokens = 2000;
+
+	@Builder.Default
+	@Min(value = 1, message = "thinkingBudget must be at least 1")
+	@Max(value = 32768, message = "thinkingBudget must not exceed 32768")
+	private Integer thinkingBudget = 4096;
 
 	@Builder.Default
 	private Boolean isActive = true;

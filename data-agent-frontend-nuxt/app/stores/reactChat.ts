@@ -360,7 +360,7 @@ export const useReActChatStore = defineStore('reactChat', () => {
 		},
 	);
 
-	async function sendMessage(query: string) {
+	async function sendMessage(query: string, thinking = false) {
 		const session = currentSession.value;
 		const agentId = currentAgentId.value;
 		if (!session || !agentId || isStreaming.value) return;
@@ -388,6 +388,7 @@ export const useReActChatStore = defineStore('reactChat', () => {
 			humanFeedbackContent: undefined,
 			rejectedPlan: false,
 			nl2sqlOnly: false,
+			thinking,
 			threadId,
 		});
 	}

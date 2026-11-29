@@ -40,6 +40,8 @@ export interface GraphRequest {
 	rejectedPlan: boolean;
 	/** 是否仅执行 NL2SQL */
 	nl2sqlOnly: boolean;
+	/** 是否启用模型深度思考 */
+	thinking?: boolean;
 }
 
 /** Minimal response contract required by the shared SSE transport. */
@@ -115,6 +117,7 @@ class GraphService {
 	 * @param {(response: StreamResponse) => Promise<void>} onMessage - 收到消息时的回调
 	 * @param {(error: Error) => Promise<void>} [onError] - 发生错误时的回调
 	 * @param {() => Promise<void>} [onComplete] - 搜索完成时的回调
+	 * @param apiBase
 	 * @returns {Promise<(cancelRun?: boolean) => Promise<void>>} 返回一个用于关闭流连接并按需取消后端任务的函数
 	 */
 	async streamSearch<T extends StreamResponse = GraphNodeResponse>(
@@ -137,6 +140,9 @@ class GraphService {
 		params.append('humanFeedback', request.humanFeedback.toString());
 		params.append('rejectedPlan', request.rejectedPlan.toString());
 		params.append('nl2sqlOnly', request.nl2sqlOnly.toString());
+		if (request.thinking !== undefined) {
+			params.append('thinking', request.thinking.toString());
+		}
 
 		if (request.humanFeedbackContent) {
 			params.append('humanFeedbackContent', request.humanFeedbackContent);

@@ -19,7 +19,7 @@
  */
 
 import axios from 'axios';
-import type { ApiResponse } from '~/services/common/index';
+import type { ApiResponse } from '~/services/common';
 
 /**
  * @description 业务术语视图对象
