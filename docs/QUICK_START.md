@@ -227,7 +227,7 @@ export DATAAGENT_PYPI_INDEX_URL=https://pypi.org/simple
 
 ### 3.1 Windows 本地一键启动
 
-Windows 用户可以从项目根目录执行 `scripts\start-local.cmd`。脚本优先使用 Windows Terminal 的两个命名 Tab，依次启动前端和后端；不可用时会回退到 PowerShell 窗口，再回退到 cmd 窗口。默认会先停止上一次由脚本启动的前后端进程，并在后端打包成功后运行 jar：
+Windows 用户可以从项目根目录执行 `scripts\start-local.cmd`。脚本优先使用 Windows Terminal 的两个命名 Tab，依次启动前端和后端；不可用时会回退到 PowerShell 窗口，再回退到 cmd 窗口。服务标签页使用 UTF-8 控制台编码，前端、Maven 打包和 Java 服务的执行命令及标准输出、错误输出会实时显示在对应窗口/标签页中。默认会先停止上一次由脚本启动的前后端进程，并在后端打包成功后运行 jar：
 
 ```powershell
 .\scripts\start-local.cmd

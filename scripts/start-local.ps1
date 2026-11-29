@@ -83,6 +83,19 @@ function Remove-TrackedPid([string]$serviceName, [int]$processId) {
 	}
 }
 
+function Invoke-NativeCommand([string]$executable, [string[]]$arguments) {
+	Write-Host ('> ' + $executable + ' ' + ($arguments -join ' '))
+	& $executable @arguments
+}
+
+function Set-ConsoleEncoding {
+	$utf8 = New-Object System.Text.UTF8Encoding($false)
+	[Console]::InputEncoding = $utf8
+	[Console]::OutputEncoding = $utf8
+	$global:OutputEncoding = $utf8
+	& chcp.com 65001 | Out-Null
+}
+
 function Stop-TrackedServices {
 	Ensure-StateDirectory
 	foreach ($serviceName in @('frontend', 'backend')) {
@@ -106,28 +119,35 @@ function Stop-TrackedServices {
 function Invoke-Service([string]$serviceName) {
 	Ensure-StateDirectory
 	$processId = $PID
+	$script:ServiceExitCode = 0
 	Add-TrackedPid $serviceName $processId
 	try {
 		if ($serviceName -eq 'frontend') {
 			$frontendDirectory = Join-Path $projectRoot 'data-agent-frontend-nuxt'
 			Set-Location -LiteralPath $frontendDirectory
 			Write-Host 'Starting DataAgent frontend (pnpm dev)...'
-			& pnpm.cmd dev
-			return $LASTEXITCODE
+			Invoke-NativeCommand 'pnpm.cmd' @('dev')
+			$script:ServiceExitCode = $LASTEXITCODE
+			return
 		}
 
 		Set-Location -LiteralPath $projectRoot
 		if ($BackendNoPackage) {
 			Write-Host 'Starting DataAgent backend with spring-boot:run...'
-			& (Join-Path $projectRoot 'mvnw.cmd') -pl data-agent-management spring-boot:run
-			return $LASTEXITCODE
+			$mavenWrapper = Join-Path $projectRoot 'mvnw.cmd'
+			Invoke-NativeCommand $mavenWrapper @('-pl', 'data-agent-management', 'spring-boot:run')
+			$script:ServiceExitCode = $LASTEXITCODE
+			return
 		}
 
 		Write-Host 'Packaging DataAgent backend (tests are skipped)...'
-		& (Join-Path $projectRoot 'mvnw.cmd') -pl data-agent-management -am package -DskipTests
-		if ($LASTEXITCODE -ne 0) {
-			Write-Error "Backend packaging failed with exit code $LASTEXITCODE."
-			return $LASTEXITCODE
+		$mavenWrapper = Join-Path $projectRoot 'mvnw.cmd'
+		Invoke-NativeCommand $mavenWrapper @('-pl', 'data-agent-management', '-am', 'package', '-DskipTests')
+		$exitCode = $LASTEXITCODE
+		if ($exitCode -ne 0) {
+			Write-Host "Backend packaging failed with exit code $exitCode." -ForegroundColor Red
+			$script:ServiceExitCode = $exitCode
+			return
 		}
 
 		$jar = Get-ChildItem -LiteralPath (Join-Path $projectRoot 'data-agent-management\target') -Filter '*.jar' -File |
@@ -135,13 +155,14 @@ function Invoke-Service([string]$serviceName) {
 			Sort-Object LastWriteTime -Descending |
 			Select-Object -First 1
 		if ($null -eq $jar) {
-			Write-Error 'Backend packaging succeeded, but no executable jar was found.'
-			return 1
+			Write-Host 'Backend packaging succeeded, but no executable jar was found.' -ForegroundColor Red
+			$script:ServiceExitCode = 1
+			return
 		}
 
 		Write-Host "Starting DataAgent backend from $($jar.Name)..."
-		& java.exe -jar $jar.FullName
-		return $LASTEXITCODE
+		Invoke-NativeCommand 'java.exe' @('-jar', $jar.FullName)
+		$script:ServiceExitCode = $LASTEXITCODE
 	}
 	finally {
 		Remove-TrackedPid $serviceName $processId
@@ -158,13 +179,13 @@ function Get-ExecutablePath([string]$name) {
 
 function Get-CmdServiceArguments([string]$serviceName) {
 	if ($serviceName -eq 'frontend') {
-		return @('/k', "cd /d `"$(Join-Path $projectRoot 'data-agent-frontend-nuxt')`" && pnpm.cmd dev")
+		return @('/k', "chcp 65001 >nul && cd /d `"$(Join-Path $projectRoot 'data-agent-frontend-nuxt')`" && pnpm.cmd dev")
 	}
 	if ($BackendNoPackage) {
-		return @('/k', "cd /d `"$projectRoot`" && mvnw.cmd -pl data-agent-management spring-boot:run")
+		return @('/k', "chcp 65001 >nul && cd /d `"$projectRoot`" && mvnw.cmd -pl data-agent-management spring-boot:run")
 	}
 	$jarPath = Join-Path $projectRoot 'data-agent-management\target\spring-ai-alibaba-data-agent-management-1.0.0-SNAPSHOT.jar'
-	return @('/k', "cd /d `"$projectRoot`" && mvnw.cmd -pl data-agent-management -am package -DskipTests && java -jar `"$jarPath`"")
+	return @('/k', "chcp 65001 >nul && cd /d `"$projectRoot`" && mvnw.cmd -pl data-agent-management -am package -DskipTests && java -jar `"$jarPath`"")
 }
 
 function Get-ServiceArguments([string]$serviceName, [string]$shellType) {
@@ -208,7 +229,9 @@ if ($Help) {
 }
 
 if ($Service) {
-	exit (Invoke-Service $Service)
+	Set-ConsoleEncoding
+	Invoke-Service $Service
+	exit $ServiceExitCode
 }
 
 Ensure-StateDirectory
