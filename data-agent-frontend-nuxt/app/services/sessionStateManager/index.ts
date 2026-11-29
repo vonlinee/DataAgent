@@ -19,7 +19,7 @@
  */
 
 import { ref, type Ref } from 'vue';
-import type { GraphNodeResponse, GraphRequest } from './graph';
+import type { GraphNodeResponse, GraphRequest } from '~/services/graph';
 
 /**
  * @description 会话运行时状态接口
@@ -45,7 +45,7 @@ export interface SessionRuntimeState {
  * @description 会话状态管理 Hook
  * @returns {object} 状态管理方法
  */
-export function useSessionStateManager() {
+export function useSessionStateManager(): object {
   /** 所有会话的状态映射表 */
   const sessionStates = ref<Map<string, SessionRuntimeState>>(new Map());
 

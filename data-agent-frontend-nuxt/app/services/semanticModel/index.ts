@@ -19,7 +19,7 @@
  */
 
 import axios from 'axios';
-import type { ApiResponse } from '~/services/common/index';
+import type { ApiResponse } from '~/services/common';
 
 /**
  * @description 语义模型实体接口

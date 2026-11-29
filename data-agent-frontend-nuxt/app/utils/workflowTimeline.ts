@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { TextType, type GraphNodeResponse } from '../services/graph/index';
+import { TextType, type GraphNodeResponse } from '~/services/graph';
 
 export interface WorkflowStepGroup {
 	stepId: string;

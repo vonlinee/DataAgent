@@ -23,9 +23,9 @@ const echartsPlugin = (md: MarkdownIt) => {
 		if (token.info.trim() === 'echarts') {
 			const code = token.content.trim();
 			const braceOpen = code.match(/\{/g)?.length ?? 0;
-			const braceClose = code.match(/\}/g)?.length ?? 0;
+			const braceClose = code.match(/}/g)?.length ?? 0;
 			const hasValidContent =
-				/\{[\s\S]*\}/.test(code) && braceOpen === braceClose;
+				/\{[\s\S]*}/.test(code) && braceOpen === braceClose;
 
 			if (hasValidContent) {
 				// Store raw code in data attribute so the renderer can eval it (supports functions)

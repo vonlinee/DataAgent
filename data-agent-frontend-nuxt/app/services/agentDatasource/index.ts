@@ -17,11 +17,9 @@
 /**
  * @description 智能体数据源管理服务，处理智能体与数据源的关联、Schema 初始化及表同步
  */
-
 import axios from 'axios';
-import type { ApiResponse } from './common';
-import type { AgentDatasource } from './datasource';
-
+import type { AgentDatasource } from '~/services/agentDatasource';
+import type { ApiResponse } from '~/services/common';
 /**
  * @description 切换数据源状态的 DTO
  */
