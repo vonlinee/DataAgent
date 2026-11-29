@@ -24,6 +24,8 @@
     <spring-ai-alibaba.version>1.1.2.2</spring-ai-alibaba.version>
     <!-- Spring AI Alibaba DataAgent Version -->
     <revision>1.0.0-SNAPSHOT</revision>
+    <!-- Application main class -->
+    <application.main.class>com.alibaba.cloud.ai.dataagent.DataAgentApplication</application.main.class>
     <!-- DashScope SDK Version -->
     <dashscope-sdk-java.version>2.15.1</dashscope-sdk-java.version>
 
@@ -306,13 +308,22 @@
             <jvmTarget>${java.version}</jvmTarget>
             <javaParameters>true</javaParameters>
             <compilerPlugins>
+              <!-- Spring使用动态代理需要所有Bean可继承，该插件为所有Bean添加open关键字 -->
               <plugin>spring</plugin>
+              <!-- 该插件为jpa实体类解决没有无参构造器的问题 -->
+              <!-- <plugin>jpa</plugin> -->
+              <plugin>no-arg</plugin>
             </compilerPlugins>
           </configuration>
           <dependencies>
             <dependency>
               <groupId>org.jetbrains.kotlin</groupId>
               <artifactId>kotlin-maven-allopen</artifactId>
+              <version>${kotlin.version}</version>
+            </dependency>
+            <dependency>
+              <groupId>org.jetbrains.kotlin</groupId>
+              <artifactId>kotlin-maven-noarg</artifactId>
               <version>${kotlin.version}</version>
             </dependency>
           </dependencies>
@@ -438,15 +449,18 @@
           <source>${java.version}</source> <!-- 你的Java版本 -->
           <target>${java.version}</target>
           <release>${java.version}</release>
+          <encoding>${project.build.sourceEncoding}</encoding>
           <compilerArgs>
             <arg>-parameters</arg>
           </compilerArgs>
         </configuration>
         <executions>
+          <!-- 替换会被 maven 特别处理的 default-compile -->
           <execution>
             <id>default-compile</id>
             <phase>none</phase>
           </execution>
+          <!-- 替换会被 maven 特别处理的 default-testCompile -->
           <execution>
             <id>default-testCompile</id>
             <phase>none</phase>

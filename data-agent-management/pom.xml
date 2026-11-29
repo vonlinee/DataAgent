@@ -510,12 +510,14 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
                 <configuration>
-                    <mainClass>com.alibaba.cloud.ai.dataagent.DataAgentApplication</mainClass>
+                    <mainClass>${application.main.class}</mainClass>
                 </configuration>
                 <executions>
                     <execution>
                         <goals>
+                            <!-- 将引入的 jar 打入其中 -->
                             <goal>repackage</goal>
                         </goals>
                     </execution>
