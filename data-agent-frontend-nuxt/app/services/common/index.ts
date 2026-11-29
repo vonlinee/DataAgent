@@ -16,19 +16,15 @@
 
 /**
  * @description 通用 API 响应结构定义
- */
-
-/**
- * @description 基础 API 响应接口
  * @template T 数据类型
  */
 export interface ApiResponse<T = unknown> {
-  /** 是否成功 */
-  success: boolean;
-  /** 提示消息 */
-  message: string;
-  /** 返回数据 */
-  data?: T;
+	/** 是否成功 */
+	success: boolean;
+	/** 提示消息 */
+	message: string;
+	/** 返回数据 */
+	data?: T;
 }
 
 /**
@@ -36,18 +32,18 @@ export interface ApiResponse<T = unknown> {
  * @template T 数据类型
  */
 export interface PageResponse<T = unknown> {
-  /** 是否成功 */
-  success: boolean;
-  /** 提示消息 */
-  message: string;
-  /** 数据列表 */
-  data: T;
-  /** 总条数 */
-  total: number;
-  /** 当前页码 */
-  pageNum: number;
-  /** 每页条数 */
-  pageSize: number;
-  /** 总页数 */
-  totalPages: number;
+	/** 是否成功 */
+	success: boolean;
+	/** 提示消息 */
+	message: string;
+	/** 数据列表 */
+	data: T;
+	/** 总条数 */
+	total: number;
+	/** 当前页码 */
+	pageNum: number;
+	/** 每页条数 */
+	pageSize: number;
+	/** 总页数 */
+	totalPages: number;
 }

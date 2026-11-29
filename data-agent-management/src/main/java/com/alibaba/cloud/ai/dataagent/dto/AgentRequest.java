@@ -79,6 +79,11 @@ public class AgentRequest {
      */
     private boolean nl2sqlOnly;
 
+    /**
+     * 是否启用模型深度思考
+     */
+    private boolean thinking;
+
     public String getOrNewThreadId() {
         return threadId == null || threadId.isBlank()
                 ? UUID.randomUUID().toString()

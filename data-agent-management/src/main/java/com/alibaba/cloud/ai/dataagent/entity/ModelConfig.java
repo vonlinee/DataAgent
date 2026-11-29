@@ -42,6 +42,9 @@ public class ModelConfig {
 
 	private Integer maxTokens;
 
+	// 深度思考预算（Token 数）
+	private Integer thinkingBudget = 4096;
+
 	// 模型类型
 	// 可选值："CHAT", "EMBEDDING"
 	private ModelType modelType;

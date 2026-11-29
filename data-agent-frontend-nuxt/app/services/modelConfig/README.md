@@ -36,6 +36,8 @@ export interface ModelConfig {
   temperature?: number;
   /** 最大生成 Token 数 */
   maxTokens?: number;
+  /** 深度思考预算 Token 数 */
+  thinkingBudget?: number;
   /** 是否激活 */
   isActive?: boolean;
   /** 对话模型路径 */

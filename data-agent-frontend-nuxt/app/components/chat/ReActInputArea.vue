@@ -18,14 +18,19 @@
 			/>
 			<div class="composer-toolbar">
 				<div class="toolbar-left">
-					<span
+					<button
+						type="button"
 						class="reasoning-mode"
-						title="当前对话使用自主推理模式"
-						aria-label="当前对话使用自主推理模式"
+						:class="{ active: thinking }"
+						:disabled="store.isStreaming"
+						:aria-pressed="thinking"
+						title="深度思考"
+						aria-label="深度思考"
+						@click="thinking = !thinking"
 					>
-						<v-icon size="15">mdi-brain</v-icon>
-						<span>自主推理模式</span>
-					</span>
+						<v-icon size="15">mdi-atom</v-icon>
+						<span>深度思考</span>
+					</button>
 					<div class="datasource-picker-wrap" @click.stop>
 						<button
 							type="button"
@@ -148,6 +153,7 @@ const inputText = ref('');
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
 const showModels = ref(false);
 const showDatasources = ref(false);
+const thinking = ref(false);
 const MIN_TEXTAREA_HEIGHT = 52;
 const AUTO_RESIZE_MAX_HEIGHT = 280;
 const MAX_TEXTAREA_HEIGHT = AUTO_RESIZE_MAX_HEIGHT + 100;
@@ -255,7 +261,7 @@ async function handleSend() {
 	if (textareaRef.value)
 		textareaRef.value.style.height = `${MIN_TEXTAREA_HEIGHT}px`;
 	try {
-		await store.sendMessage(query);
+		await store.sendMessage(query, thinking.value);
 	} catch (error) {
 		console.error('发送失败', error);
 	}
@@ -420,14 +426,34 @@ onUnmounted(() => {
 	align-items: center;
 	gap: 5px;
 	min-height: 28px;
-	padding: 0 2px;
+	padding: 0 10px;
+	border: 1px solid #e1e5eb;
+	border-radius: 16px;
+	background: #fff;
+	font: inherit;
 	font-size: 12px;
-	color: #69758a;
+	color: #596273;
 	white-space: nowrap;
+	cursor: pointer;
 }
 
 .reasoning-mode .v-icon {
-	color: #5572db;
+	color: #687386;
+}
+
+.reasoning-mode.active {
+	border-color: #b8c8ff;
+	background: #f0f4ff;
+	color: #315efb;
+}
+
+.reasoning-mode.active .v-icon {
+	color: #315efb;
+}
+
+.reasoning-mode:disabled {
+	cursor: not-allowed;
+	opacity: 0.55;
 }
 
 .toolbar-chip,

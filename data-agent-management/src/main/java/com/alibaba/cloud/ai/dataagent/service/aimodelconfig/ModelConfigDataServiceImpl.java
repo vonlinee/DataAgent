@@ -119,6 +119,9 @@ public class ModelConfigDataServiceImpl implements ModelConfigDataService {
 		oldEntity.setModelName(dto.getModelName());
 		oldEntity.setTemperature(dto.getTemperature());
 		oldEntity.setMaxTokens(dto.getMaxTokens()); // 新增字段
+		if (dto.getThinkingBudget() != null) {
+			oldEntity.setThinkingBudget(dto.getThinkingBudget());
+		}
 		oldEntity.setCompletionsPath(dto.getCompletionsPath()); // 路径字段
 		oldEntity.setEmbeddingsPath(dto.getEmbeddingsPath()); // 路径字段
 		oldEntity.setUpdatedTime(LocalDateTime.now()); // 更新时间

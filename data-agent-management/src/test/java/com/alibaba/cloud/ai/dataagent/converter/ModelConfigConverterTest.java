@@ -39,6 +39,7 @@ class ModelConfigConverterTest {
 		entity.setModelName("gpt-4");
 		entity.setTemperature(0.7);
 		entity.setMaxTokens(2000);
+		entity.setThinkingBudget(8192);
 		entity.setIsActive(true);
 		entity.setApiKey("sk-test");
 		entity.setModelType(ModelType.CHAT);
@@ -59,6 +60,7 @@ class ModelConfigConverterTest {
 		assertEquals("gpt-4", dto.getModelName());
 		assertEquals(0.7, dto.getTemperature());
 		assertEquals(2000, dto.getMaxTokens());
+		assertEquals(8192, dto.getThinkingBudget());
 		assertTrue(dto.getIsActive());
 		assertEquals("sk-test", dto.getApiKey());
 		assertEquals(ModelType.CHAT.getCode(), dto.getModelType());
@@ -81,6 +83,7 @@ class ModelConfigConverterTest {
 			.modelName("deepseek-chat")
 			.temperature(0.5)
 			.maxTokens(4000)
+			.thinkingBudget(8192)
 			.modelType(ModelType.CHAT.getCode())
 			.completionsPath("/custom/chat")
 			.embeddingsPath("/custom/embed")
@@ -101,6 +104,7 @@ class ModelConfigConverterTest {
 		assertEquals("deepseek-chat", entity.getModelName());
 		assertEquals(0.5, entity.getTemperature());
 		assertEquals(4000, entity.getMaxTokens());
+		assertEquals(8192, entity.getThinkingBudget());
 		assertEquals(ModelType.CHAT, entity.getModelType());
 		assertEquals("/custom/chat", entity.getCompletionsPath());
 		assertEquals("/custom/embed", entity.getEmbeddingsPath());

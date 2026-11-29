@@ -34,30 +34,29 @@ interface UploadResponse {
  * @description 文件上传 API 封装对象
  */
 export const fileUploadApi = {
-  /**
-   * @description 上传用户头像
-   * @param {File} file - 头像文件对象
-   * @returns {Promise<UploadResponse>} 上传结果
-   */
-  uploadAvatar(file: File): Promise<UploadResponse> {
-    const formData = new FormData();
-    formData.append('file', file);
+	/**
+	 * @description 上传用户头像
+	 * @param {File} file - 头像文件对象
+	 * @returns {Promise<UploadResponse>} 上传结果
+	 */
+	async uploadAvatar(file: File): Promise<UploadResponse> {
+		const formData = new FormData();
+		formData.append('file', file);
 
-    const url = '/api/upload/avatar';
-    return fetch(url, {
-      method: 'POST',
-      body: formData,
-    }).then(async response => {
-      if (!response.ok) {
-        const text = await response.text().catch(() => '');
-        throw new Error(`Upload failed: ${response.status} ${text}`);
-      }
-      const ct = response.headers.get('content-type') || '';
-      if (ct.includes('application/json')) {
-        return await response.json();
-      }
-      const text = await response.text();
-      return { success: true, message: 'ok', url: text };
-    });
-  },
+		const url = '/api/upload/avatar';
+		const response = await fetch(url, {
+			method: 'POST',
+			body: formData,
+		});
+		if (!response.ok) {
+			const text = await response.text().catch(() => '');
+			throw new Error(`Upload failed: ${response.status} ${text}`);
+		}
+		const ct = response.headers.get('content-type') || '';
+		if (ct.includes('application/json')) {
+			return await response.json();
+		}
+		const text_1 = await response.text();
+		return { success: true, message: 'ok', url: text_1 };
+	},
 };

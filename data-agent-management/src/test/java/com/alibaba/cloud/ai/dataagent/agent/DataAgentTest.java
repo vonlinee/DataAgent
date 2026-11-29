@@ -15,6 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.agent;
 
+import com.alibaba.cloud.ai.dataagent.dto.ModelConfigDTO;
 import com.alibaba.cloud.ai.dataagent.entity.Agent;
 import io.agentscope.core.agent.RuntimeContext;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,14 @@ class DataAgentTest {
 
         assertThat(DataAgent.resolveSystemPrompt(agent)).contains("回答必须使用中文");
         assertThat(DataAgent.resolveMaxLoopCount(agent)).isEqualTo(25);
+    }
+
+    @Test
+    void resolvesThinkingBudgetFromModelConfigWithDefaultFallback() {
+        assertThat(DataAgent.resolveThinkingBudget(ModelConfigDTO.builder().thinkingBudget(8192).build()))
+                .isEqualTo(8192);
+        assertThat(DataAgent.resolveThinkingBudget(ModelConfigDTO.builder().thinkingBudget(null).build()))
+                .isEqualTo(4096);
     }
 
     @Test

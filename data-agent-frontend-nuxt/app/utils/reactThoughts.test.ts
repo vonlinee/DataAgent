@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ReActEventType, type ReActStreamEvent } from '../services/react/index';
+import { ReActEventType, type ReActStreamEvent } from '~/services/react';
 import { aggregateThoughtText } from './reactThoughts';
 
 function thoughtFragment(text: string): ReActStreamEvent {

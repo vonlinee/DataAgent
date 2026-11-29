@@ -92,6 +92,8 @@ public class AiModelRegistry {
 }
 ```
 
+聊天模型配置中的“思考预算”用于 Agentic 深度思考模式，默认值为 4096；启用深度思考时，AgentScope 会将该值传给 DashScope 模型的 `thinkingBudget`。已有环境需要按日期顺序执行 `scripts/sql/mysql/20261130/add_model_thinking_budget.sql` 或 `scripts/sql/h2/20261130/add_model_thinking_budget.sql`。
+
 ### 3. 向量检索服务
 
 `AgentVectorStoreService` 提供统一的向量检索接口：

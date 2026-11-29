@@ -19,7 +19,7 @@
  */
 
 import axios from 'axios';
-import type { ApiResponse } from './common';
+import type { ApiResponse } from '~/services/common';
 
 /**
  * @description 聊天会话实体接口
