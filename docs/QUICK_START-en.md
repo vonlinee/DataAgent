@@ -231,7 +231,7 @@ Or run `DataAgentApplication.java` directly in your IDE.
 
 ### 3.1 One-command Windows startup
 
-Windows users can run `scripts\start-local.cmd` from the project root. The script prefers two named Windows Terminal tabs for the frontend and backend, then falls back to PowerShell windows and finally cmd windows. By default it stops the frontend and backend processes from the previous script invocation, packages the backend, and runs the resulting jar:
+Windows users can run `scripts\start-local.cmd` from the project root. The script prefers two named Windows Terminal tabs for the frontend and backend, then falls back to PowerShell windows and finally cmd windows. Service tabs use UTF-8 console encoding; commands and their standard output and error output from the frontend, Maven packaging, and Java service are streamed to their corresponding window or tab. By default it stops the frontend and backend processes from the previous script invocation, packages the backend, and runs the resulting jar:
 
 ```powershell
 .\scripts\start-local.cmd
