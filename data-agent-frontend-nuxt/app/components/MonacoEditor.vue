@@ -12,7 +12,28 @@ let monacoApi: typeof Monaco | undefined;
 
 function languageForPath(path: string) {
 	const ext = path.split('.').pop()?.toLowerCase();
-	const languages: Record<string, string> = { md: 'markdown', json: 'json', yml: 'yaml', yaml: 'yaml', js: 'javascript', mjs: 'javascript', ts: 'typescript', vue: 'html', html: 'html', css: 'css', scss: 'scss', java: 'java', py: 'python', sql: 'sql', sh: 'shell', xml: 'xml', go: 'go', rs: 'rust', kt: 'kotlin', txt: 'plaintext' };
+	const languages: Record<string, string> = {
+		md: 'markdown',
+		json: 'json',
+		yml: 'yaml',
+		yaml: 'yaml',
+		js: 'javascript',
+		mjs: 'javascript',
+		ts: 'typescript',
+		vue: 'html',
+		html: 'html',
+		css: 'css',
+		scss: 'scss',
+		java: 'java',
+		py: 'python',
+		sql: 'sql',
+		sh: 'shell',
+		xml: 'xml',
+		go: 'go',
+		rs: 'rust',
+		kt: 'kotlin',
+		txt: 'plaintext',
+	};
 	return languages[ext || ''] || 'plaintext';
 }
 
@@ -32,15 +53,35 @@ onMounted(async () => {
 		wordWrap: 'on',
 		padding: { top: 12 },
 	});
-	editor.onDidChangeModelContent(() => emit('update:modelValue', editor?.getValue() || ''));
-	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => emit('save'));
+	editor.onDidChangeModelContent(() =>
+		emit('update:modelValue', editor?.getValue() || ''),
+	);
+	editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () =>
+		emit('save'),
+	);
 });
 
-watch(() => props.modelValue, value => { if (editor && editor.getValue() !== value) editor.setValue(value); });
-watch(() => props.path, value => { const model = editor?.getModel(); if (model && monacoApi) monacoApi.editor.setModelLanguage(model, languageForPath(value)); });
+watch(
+	() => props.modelValue,
+	(value) => {
+		if (editor && editor.getValue() !== value) editor.setValue(value);
+	},
+);
+watch(
+	() => props.path,
+	(value) => {
+		const model = editor?.getModel();
+		if (model && monacoApi)
+			monacoApi.editor.setModelLanguage(model, languageForPath(value));
+	},
+);
 onBeforeUnmount(() => editor?.dispose());
 </script>
 
 <style scoped>
-.monaco-host { width: 100%; height: 100%; min-height: 320px; }
+.monaco-host {
+	width: 100%;
+	height: 100%;
+	min-height: 320px;
+}
 </style>
