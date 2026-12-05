@@ -15,7 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.connector;
 
-import com.alibaba.cloud.ai.dataagent.exception.RuntimeSqlException;
+import com.alibaba.cloud.ai.dataagent.exceptions.RuntimeSqlException;
 import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 

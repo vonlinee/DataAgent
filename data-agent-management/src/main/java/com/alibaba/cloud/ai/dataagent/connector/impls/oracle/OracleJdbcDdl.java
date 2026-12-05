@@ -19,7 +19,7 @@ import com.alibaba.cloud.ai.dataagent.bo.schema.*;
 import com.alibaba.cloud.ai.dataagent.connector.SqlExecutor;
 import com.alibaba.cloud.ai.dataagent.connector.ddl.AbstractJdbcDdl;
 import com.alibaba.cloud.ai.dataagent.enums.BizDataSourceTypeEnum;
-import com.alibaba.cloud.ai.dataagent.exception.RuntimeSqlException;
+import com.alibaba.cloud.ai.dataagent.exceptions.RuntimeSqlException;
 import com.alibaba.cloud.ai.dataagent.util.SqlUtil;
 import org.apache.commons.compress.utils.Lists;
 import org.apache.commons.lang3.StringUtils;

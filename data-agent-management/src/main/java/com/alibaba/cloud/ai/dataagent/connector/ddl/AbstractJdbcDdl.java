@@ -59,9 +59,7 @@ public abstract class AbstractJdbcDdl implements Ddl {
     @NonNull
     public List<SchemaInfoBO> getSchemaInfoBOS(Connection connection, String sql) {
         return SqlExecutor.executeSqlAndExtract(connection, sql, (row, rowNum) ->
-                SchemaInfoBO.builder()
-                        .name(row[0])
-                        .build());
+                new SchemaInfoBO(row[0], null));
     }
 
     public String getSelectSql(String typeName, String tableName, String columnNames, int limit) {

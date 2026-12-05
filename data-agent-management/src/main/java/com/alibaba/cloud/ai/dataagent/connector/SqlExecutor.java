@@ -17,7 +17,7 @@ package com.alibaba.cloud.ai.dataagent.connector;
 
 import com.alibaba.cloud.ai.dataagent.bo.schema.ResultSetBO;
 import com.alibaba.cloud.ai.dataagent.enums.DatabaseDialectEnum;
-import com.alibaba.cloud.ai.dataagent.exception.RuntimeSqlException;
+import com.alibaba.cloud.ai.dataagent.exceptions.RuntimeSqlException;
 import com.alibaba.cloud.ai.dataagent.util.JdbcUtils;
 import jakarta.annotation.Nullable;
 import org.apache.commons.compress.utils.Lists;

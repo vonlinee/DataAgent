@@ -74,7 +74,7 @@ public class AgentStartupInitialization implements ApplicationRunner, Disposable
 				initializePublishedAgents();
 				recoverPendingEmbeddings(true);
 			}, executorService).exceptionally(throwable -> {
-				log.error("Error during agent initialization: {}", throwable.getMessage());
+				log.error("Error during agent initialization", throwable);
 				return null;
 			});
 

@@ -103,7 +103,9 @@ class AbstractAccessorTest {
 		ResultSetBO result = accessor.executeSqlAndReturnObject(dbConfig, param);
 
 		assertNotNull(result);
+		assertNotNull(result.getColumn());
 		assertEquals(1, result.getColumn().size());
+		assertNotNull(result.getData());
 		assertEquals(1, result.getData().size());
 	}
 
@@ -233,7 +235,7 @@ class AbstractAccessorTest {
 		DbQueryParameter param = new DbQueryParameter();
 		param.setSchema("testdb");
 		param.setTable("users");
-		ResultSetBO expected = ResultSetBO.builder().build();
+		ResultSetBO expected = new ResultSetBO();
 		when(ddlExecutor.scanTable(connection, "testdb", "users")).thenReturn(expected);
 
 		ResultSetBO result = accessor.scanTable(dbConfig, param);

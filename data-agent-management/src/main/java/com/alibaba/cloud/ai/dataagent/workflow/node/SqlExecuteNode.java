@@ -126,7 +126,6 @@ public class SqlExecuteNode implements NodeAction {
 	 * @param agentId The agent ID
 	 * @return Map containing the generator for streaming output
 	 */
-	@SuppressWarnings("unchecked")
 	private Map<String, Object> executeSqlQuery(OverAllState state, Integer currentStep, String sqlQuery,
 			DbConfigBO dbConfig, Long agentId) {
 		// Execute business logic first - actual SQL execution

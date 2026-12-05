@@ -15,7 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.util;
 
-import com.alibaba.cloud.ai.dataagent.exception.RuntimeSqlException;
+import com.alibaba.cloud.ai.dataagent.exceptions.RuntimeSqlException;
 
 import java.sql.Connection;
 import java.sql.ResultSet;

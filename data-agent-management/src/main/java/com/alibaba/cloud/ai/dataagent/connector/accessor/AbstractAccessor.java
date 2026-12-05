@@ -65,7 +65,7 @@ public abstract class AbstractAccessor implements Accessor {
                 default -> throw new UnsupportedOperationException("Unknown method: " + method);
             };
 		} catch (Exception e) {
-			log.error("Error accessing database with method: {}, reason: {}", method, e.getMessage());
+			log.error("Error accessing database with method: {}, reason: {}", method, e.getMessage(), e);
 			throw e;
 		}
 	}
