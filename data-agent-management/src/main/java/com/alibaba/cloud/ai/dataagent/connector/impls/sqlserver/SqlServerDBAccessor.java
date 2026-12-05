@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * @author zihen
- * @date 2025/12/14 17:34
+ * @since 2025/12/14 17:34
  */
 @Service("sqlserverAccessor")
 public class SqlServerDBAccessor extends AbstractAccessor {
@@ -44,4 +44,9 @@ public class SqlServerDBAccessor extends AbstractAccessor {
 		return BizDataSourceTypeEnum.SQL_SERVER.getTypeName().equalsIgnoreCase(type);
 	}
 
+	@Override
+	protected String getSelectSql(String tableName, String columnNames, int limit) {
+		// SQL Server 使用 TOP
+		return String.format("SELECT TOP %d %s FROM %s", limit, columnNames, tableName);
+	}
 }

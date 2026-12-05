@@ -25,14 +25,12 @@ import org.springframework.stereotype.Service;
  * @author yuluo
  * @author <a href="mailto:yuluo08290126@gmail.com">yuluo</a>
  */
-
 @Service("mysqlAccessor")
 public class MySQLDBAccessor extends AbstractAccessor {
 
 	private final static String ACCESSOR_TYPE = "MySQL_Accessor";
 
 	protected MySQLDBAccessor(DdlFactory ddlFactory, DBConnectionPoolFactory poolFactory) {
-
 		super(ddlFactory, poolFactory.getPoolByDbType(BizDataSourceTypeEnum.MYSQL.getTypeName()));
 	}
 
@@ -46,4 +44,11 @@ public class MySQLDBAccessor extends AbstractAccessor {
 		return BizDataSourceTypeEnum.MYSQL.getTypeName().equalsIgnoreCase(type);
 	}
 
+	@Override
+	protected String quoteColumnIfNeeded(String columnName) {
+		if (columnName != null && columnName.contains(" ")) {
+			return "`" + columnName + "`";
+		}
+		return columnName;
+	}
 }

@@ -24,7 +24,7 @@ import static com.alibaba.cloud.ai.dataagent.enums.ErrorCodeEnum.*;
 
 /**
  * @author zihen
- * @date 2025/12/14 17:34
+ * @since 2025/12/14 17:34
  */
 @Service("sqlServerJdbcConnectionPool")
 public class SqlServerJdbcConnectionPool extends AbstractDBConnectionPool {
@@ -43,9 +43,8 @@ public class SqlServerJdbcConnectionPool extends AbstractDBConnectionPool {
 		return switch (sqlState) {
 			case "08S01" -> DATASOURCE_CONNECTION_FAILURE_08S01;
 			case "28000" -> PASSWORD_ERROR_28000;
-			case "S0001" -> DATABASE_NOT_EXIST_42000;
-			case "42000" -> DATABASE_NOT_EXIST_42000;
-			default -> OTHERS;
+			case "S0001", "42000" -> DATABASE_NOT_EXIST_42000;
+            default -> OTHERS;
 		};
 	}
 

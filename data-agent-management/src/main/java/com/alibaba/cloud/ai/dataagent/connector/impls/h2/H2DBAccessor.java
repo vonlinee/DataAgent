@@ -25,14 +25,12 @@ import org.springframework.stereotype.Service;
  * @author HunterPorter
  * @author <a href="mailto:zongpeng_hzp@163.com">HunterPorter</a>
  */
-
 @Service("h2Accessor")
 public class H2DBAccessor extends AbstractAccessor {
 
 	private final static String ACCESSOR_TYPE = "H2_Accessor";
 
 	protected H2DBAccessor(DdlFactory ddlFactory, DBConnectionPoolFactory poolFactory) {
-
 		super(ddlFactory, poolFactory.getPoolByDbType(BizDataSourceTypeEnum.H2.getTypeName()));
 	}
 

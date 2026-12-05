@@ -32,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.sql.Connection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author yuluo
@@ -104,6 +105,37 @@ public abstract class AbstractAccessor implements Accessor {
 
 	public ResultSetBO executeSqlAndReturnObject(DbConfigBO dbConfig, DbQueryParameter param) throws Exception {
 		return accessDb(dbConfig, "executeSqlAndReturnObject", param);
+	}
+
+	/**
+	 * 构建SELECT SQL语句
+	 *
+	 * @param tableName 表名
+	 * @param offset    偏移量
+	 * @param limit     查询数量限制
+	 * @return SELECT SQL语句
+	 */
+	@Override
+	public String getSelectSql(String tableName, List<ColumnInfoBO> columns, int offset, int limit) {
+		String columnNames = columns.stream()
+				.map(col -> quoteColumnIfNeeded(col.getName()))
+				.collect(Collectors.joining(", "));
+		if (tableName == null || tableName.isEmpty()) {
+			throw new IllegalArgumentException("Table name cannot be empty");
+		}
+		if (columnNames.isEmpty()) {
+			columnNames = "*";
+		}
+		return getSelectSql(tableName, columnNames, limit);
+	}
+
+	protected String getSelectSql(String tableName, String columnNames, int limit) {
+		// MySQL, PostgreSQL, H2, SQLite 通用 LIMIT
+		return String.format("SELECT %s FROM %s LIMIT %d", columnNames, tableName, limit);
+	}
+
+	protected String quoteColumnIfNeeded(String columnName) {
+		return columnName;
 	}
 
 	public Connection getConnection(DbConfigBO config) {

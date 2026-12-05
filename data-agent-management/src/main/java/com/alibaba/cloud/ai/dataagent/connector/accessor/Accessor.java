@@ -73,4 +73,5 @@ public interface Accessor {
 
 	ResultSetBO executeSqlAndReturnObject(DbConfigBO dbConfig, DbQueryParameter param) throws Exception;
 
+    String getSelectSql(String tableName, List<ColumnInfoBO> columns, int offset, int limit);
 }

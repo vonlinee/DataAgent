@@ -15,6 +15,9 @@
  */
 package com.alibaba.cloud.ai.dataagent.enums;
 
+import lombok.Getter;
+
+@Getter
 public enum BizDataSourceTypeEnum {
 
 	MYSQL(1, "mysql", DatabaseDialectEnum.MYSQL.getCode(), DbAccessTypeEnum.JDBC.getCode()),
@@ -77,23 +80,7 @@ public enum BizDataSourceTypeEnum {
 		this.protocol = protocol;
 	}
 
-	public Integer getCode() {
-		return code;
-	}
-
-	public String getTypeName() {
-		return typeName;
-	}
-
-	public String getProtocol() {
-		return protocol;
-	}
-
-	public String getDialect() {
-		return dialect;
-	}
-
-	/**
+    /**
 	 * Get corresponding typeName based on code.
 	 * @param code code for which to get typeName
 	 * @return corresponding typeName, return null if not found.
@@ -164,22 +151,16 @@ public enum BizDataSourceTypeEnum {
 		if (te == null) {
 			return false;
 		}
-		if (DatabaseDialectEnum.POSTGRESQL.getCode().equalsIgnoreCase(te.getDialect())
-				&& DbAccessTypeEnum.DATA_API.getCode().equalsIgnoreCase(te.getProtocol())) {
-			return true;
-		}
-		return false;
-	}
+        return DatabaseDialectEnum.POSTGRESQL.getCode().equalsIgnoreCase(te.getDialect())
+                && DbAccessTypeEnum.DATA_API.getCode().equalsIgnoreCase(te.getProtocol());
+    }
 
 	public static boolean isDialect(String typeName, String dialect) {
 		BizDataSourceTypeEnum te = fromTypeName(typeName);
 		if (te == null) {
 			return false;
 		}
-		if (dialect.equalsIgnoreCase(te.getDialect())) {
-			return true;
-		}
-		return false;
-	}
+        return dialect.equalsIgnoreCase(te.getDialect());
+    }
 
 }

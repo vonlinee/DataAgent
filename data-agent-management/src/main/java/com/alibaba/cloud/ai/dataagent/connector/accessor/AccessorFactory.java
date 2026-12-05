@@ -43,7 +43,7 @@ public class AccessorFactory {
 				throw new IllegalStateException("Multiple accessors registered for datasource type: " + type);
 			}
 			if (!matching.isEmpty()) {
-				index.put(type, matching.get(0));
+				index.put(type, matching.getFirst());
 			}
 		}
 		this.accessorsByType = Map.copyOf(index);

@@ -43,4 +43,9 @@ public class OracleDBAccessor extends AbstractAccessor {
 		return BizDataSourceTypeEnum.ORACLE.getTypeName().equalsIgnoreCase(type);
 	}
 
+	@Override
+	protected String getSelectSql(String tableName, String columnNames, int limit) {
+		// Oracle 使用 FETCH FIRST (Oracle 12c+)
+		return String.format("SELECT %s FROM %s FETCH FIRST %d ROWS ONLY", columnNames, tableName, limit);
+	}
 }

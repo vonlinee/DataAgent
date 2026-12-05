@@ -63,19 +63,13 @@ public class HiveJdbcConnectionPool extends AbstractDBConnectionPool {
 			return ret;
 		}
 
-		switch (sqlState) {
-			case "08001":
-			case "08S01":
-				return DATASOURCE_CONNECTION_FAILURE_08001;
-			case "28000":
-				return PASSWORD_ERROR_28000;
-			case "42000":
-				return DATABASE_NOT_EXIST_42000;
-			case "42501":
-				return INSUFFICIENT_PRIVILEGE_42501;
-			default:
-				return OTHERS;
-		}
+        return switch (sqlState) {
+            case "08001", "08S01" -> DATASOURCE_CONNECTION_FAILURE_08001;
+            case "28000" -> PASSWORD_ERROR_28000;
+            case "42000" -> DATABASE_NOT_EXIST_42000;
+            case "42501" -> INSUFFICIENT_PRIVILEGE_42501;
+            default -> OTHERS;
+        };
 	}
 
 	@Override
@@ -96,25 +90,11 @@ public class HiveJdbcConnectionPool extends AbstractDBConnectionPool {
 		return DruidDataSourceFactory.createDataSource(props);
 	}
 
-	private static final class HiveDruidProperties {
-
-		private final String driver;
-
-		private final String url;
-
-		private final String username;
-
-		private final String password;
-
-		private final String filters;
-
-		private HiveDruidProperties(String driver, String url, String username, String password, String filters) {
-			this.driver = driver;
-			this.url = url;
-			this.username = username;
-			this.password = password;
-			this.filters = filters;
-		}
+	private record HiveDruidProperties(String driver,
+									   String url,
+									   String username,
+									   String password,
+									   String filters) {
 
 		private Map<String, String> toMap() {
 			Map<String, String> props = new HashMap<>();
