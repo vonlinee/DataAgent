@@ -188,6 +188,26 @@
 				<template #item.actions="{ item }">
 					<div class="d-flex ga-1">
 						<v-btn
+							icon="mdi-database-cog-outline"
+							variant="text"
+							size="small"
+							color="teal-darken-1"
+							@click="openDatasourceDialog(item)"
+						>
+							<v-icon size="20" />
+							<v-tooltip activator="parent" location="top">关联数据源</v-tooltip>
+						</v-btn>
+						<v-btn
+							icon="mdi-comment-question-outline"
+							variant="text"
+							size="small"
+							color="blue-darken-1"
+							@click="openPresetQuestionDialog(item)"
+						>
+							<v-icon size="20" />
+							<v-tooltip activator="parent" location="top">预设问题</v-tooltip>
+						</v-btn>
+						<v-btn
 							icon="mdi-pencil-outline"
 							variant="text"
 							size="small"
@@ -412,6 +432,19 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
+
+		<AgentDatasourceDialog
+			v-if="datasourceAgent?.id"
+			v-model="datasourceDialog"
+			:agent-id="datasourceAgent.id"
+			:agent-name="datasourceAgent.name || ''"
+		/>
+		<AgentPresetQuestionDialog
+			v-if="presetQuestionAgent?.id"
+			v-model="presetQuestionDialog"
+			:agent-id="presetQuestionAgent.id"
+			:agent-name="presetQuestionAgent.name || ''"
+		/>
 	</v-container>
 </template>
 
@@ -430,6 +463,10 @@ const searchKeyword = ref('');
 const tagsDialog = ref(false);
 const currentTags = ref<string[]>([]);
 const editingId = ref<number | undefined>(undefined);
+const datasourceDialog = ref(false);
+const datasourceAgent = ref<Agent | null>(null);
+const presetQuestionDialog = ref(false);
+const presetQuestionAgent = ref<Agent | null>(null);
 
 // ——— useCrudPage ———
 const {
@@ -476,7 +513,7 @@ const headers = [
 	{ title: '实现方式', key: 'agentType', width: '150px', sortable: false },
 	{ title: '状态', key: 'status', width: '100px', sortable: false },
 	{ title: '创建时间', key: 'createTime', width: '170px', sortable: false },
-	{ title: '操作', key: 'actions', width: '120px', sortable: false, align: 'center' as const },
+	{ title: '操作', key: 'actions', width: '200px', sortable: false, align: 'center' as const },
 ];
 
 const statusOptions = [
@@ -512,6 +549,18 @@ const filteredAgents = computed(() => {
 });
 
 function goToCreateAgent() { router.push('/agent/new'); }
+
+function openDatasourceDialog(agent: Agent) {
+	if (!agent.id) return;
+	datasourceAgent.value = agent;
+	datasourceDialog.value = true;
+}
+
+function openPresetQuestionDialog(agent: Agent) {
+	if (!agent.id) return;
+	presetQuestionAgent.value = agent;
+	presetQuestionDialog.value = true;
+}
 
 async function handleEdit(agent: Agent) {
 	editingId.value = agent.id;

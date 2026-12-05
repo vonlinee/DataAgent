@@ -108,6 +108,11 @@ public class AgentDatasourceServiceImpl implements AgentDatasourceService {
 	@Override
 	@Transactional
 	public AgentDatasource addDatasourceToAgent(Long agentId, Integer datasourceId) {
+		Datasource datasource = datasourceService.getDatasourceById(datasourceId);
+		if (datasource == null) {
+			throw new IllegalArgumentException("数据源不存在：" + datasourceId);
+		}
+
 		// First, disable other data sources for this agent (an agent can only have one
 		// enabled data source)
 		agentDatasourceMapper.disableAllByAgentId(agentId);
@@ -119,9 +124,6 @@ public class AgentDatasourceServiceImpl implements AgentDatasourceService {
 		if (existing != null) {
 			// If it exists, activate the association
 			agentDatasourceMapper.enableRelation(agentId, datasourceId);
-
-			// 删除已有的表
-			tablesMapper.removeAllTables(existing.getId());
 
 			// Query and return the updated association
 			result = agentDatasourceMapper.selectByAgentIdAndDatasourceId(agentId, datasourceId);
@@ -138,8 +140,16 @@ public class AgentDatasourceServiceImpl implements AgentDatasourceService {
 	}
 
 	@Override
+	@Transactional
 	public void removeDatasourceFromAgent(Long agentId, Integer datasourceId) {
+		AgentDatasource association = agentDatasourceMapper.selectByAgentIdAndDatasourceId(agentId, datasourceId);
 		agentDatasourceMapper.removeRelation(agentId, datasourceId);
+		if (association != null && Integer.valueOf(1).equals(association.getIsActive())) {
+			agentDatasourceMapper.selectByAgentId(agentId)
+				.stream()
+				.findFirst()
+				.ifPresent(remaining -> agentDatasourceMapper.enableRelation(agentId, remaining.getDatasourceId()));
+		}
 	}
 
 	@Override

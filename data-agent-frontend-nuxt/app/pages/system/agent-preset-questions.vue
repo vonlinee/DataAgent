@@ -82,20 +82,22 @@
 			<template #item.actions="{ item }">
 				<div class="d-flex justify-end ga-1">
 					<v-btn
-						icon="mdi-pencil-outline"
 						variant="text"
+						size="small"
 						aria-label="编辑问题"
 						@click="openEditDialog(item)"
 					>
+						<v-icon icon="mdi-pencil-outline" size="20" />
 						<v-tooltip activator="parent" location="top">编辑</v-tooltip>
 					</v-btn>
 					<v-btn
-						icon="mdi-delete-outline"
 						variant="text"
+						size="small"
 						color="error"
 						aria-label="删除问题"
 						@click="confirmDelete(item)"
 					>
+						<v-icon icon="mdi-delete-outline" size="20" />
 						<v-tooltip activator="parent" location="top">删除</v-tooltip>
 					</v-btn>
 				</div>

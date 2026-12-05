@@ -32,6 +32,11 @@ export interface UpdateDatasourceTablesDto {
 	tables?: string[];
 }
 
+interface ToggleDatasourceDto {
+	datasourceId: number;
+	isActive: boolean;
+}
+
 const BASE_URL_FUNC = (agentId: string) => `/api/agent/${agentId}/datasources`;
 
 class AgentDatasourceService {
@@ -55,6 +60,10 @@ class AgentDatasourceService {
 		);
 	}
 
+	async getAgentDatasources(agentId: string): Promise<ApiResponse<AgentDatasource[]>> {
+		return await $fetch<ApiResponse<AgentDatasource[]>>(BASE_URL_FUNC(agentId));
+	}
+
 	/**
 	 * 为智能体添加数据源关联
 	 * @param agentId 智能体ID
@@ -63,6 +72,22 @@ class AgentDatasourceService {
 	async addDatasourceToAgent(agentId: string, datasourceId: number): Promise<ApiResponse<AgentDatasource>> {
 		return await $fetch<ApiResponse<AgentDatasource>>(`${BASE_URL_FUNC(agentId)}/${datasourceId}`, {
 			method: 'POST',
+		});
+	}
+
+	async toggleDatasourceForAgent(
+		agentId: string,
+		dto: ToggleDatasourceDto,
+	): Promise<ApiResponse<AgentDatasource>> {
+		return await $fetch<ApiResponse<AgentDatasource>>(`${BASE_URL_FUNC(agentId)}/toggle`, {
+			method: 'PUT',
+			body: dto,
+		});
+	}
+
+	async removeDatasourceFromAgent(agentId: string, datasourceId: number): Promise<ApiResponse<null>> {
+		return await $fetch<ApiResponse<null>>(`${BASE_URL_FUNC(agentId)}/${datasourceId}`, {
+			method: 'DELETE',
 		});
 	}
 

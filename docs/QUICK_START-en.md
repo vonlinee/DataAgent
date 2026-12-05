@@ -303,7 +303,7 @@ After creation, you can see the agent configuration page.
 
 #### Configure Data Source
 
-Go to the data source configuration page and configure the business database (the business database we provided in the first step of environment initialization).
+First configure the business database under **General Settings > Data Connections**. Then open **Agent Management** and use **Linked data sources** in an agent's action column to manage that agent's data sources. An agent can have multiple linked sources, with one active for runtime at a time; switching it does not affect other agents.
 
 ![datasource-config.png](../img/datasource-config.png)
 
@@ -325,7 +325,7 @@ Preset question management allows you to set preset questions for the agent.
 
 ![preset-questions.png](../img/preset-questions.png)
 
-Open **General Settings > Preset Question Management**, select an agent, then create, edit, or delete its questions. Active questions appear on the agent's chat welcome screen; selecting one fills the chat input without sending it.
+In **Agent Management**, open **Preset questions** from the target agent's action column to create, edit, or delete its questions. Active questions appear on the agent's chat welcome screen; selecting one fills the chat input without sending it.
 
 #### Configure Semantic Model
 

@@ -101,8 +101,8 @@ class AgentDatasourceServiceImplTest {
 
 		List<AgentDatasource> result = service.getAgentDatasource(1L);
 		assertEquals(1, result.size());
-		assertEquals(ds, result.get(0).getDatasource());
-		assertEquals(List.of("t1"), result.get(0).getSelectTables());
+		assertEquals(ds, result.getFirst().getDatasource());
+		assertEquals(List.of("t1"), result.getFirst().getSelectTables());
 	}
 
 	@Test
@@ -112,6 +112,7 @@ class AgentDatasourceServiceImplTest {
 
 	@Test
 	void testAddDatasourceToAgent_newAssociation() {
+		when(datasourceService.getDatasourceById(1)).thenReturn(new Datasource());
 		when(agentDatasourceMapper.selectByAgentIdAndDatasourceId(1L, 1)).thenReturn(null);
 
 		AgentDatasource result = service.addDatasourceToAgent(1L, 1);
@@ -122,6 +123,7 @@ class AgentDatasourceServiceImplTest {
 
 	@Test
 	void testAddDatasourceToAgent_existingAssociation() {
+		when(datasourceService.getDatasourceById(1)).thenReturn(new Datasource());
 		AgentDatasource existing = new AgentDatasource();
 		existing.setId(10);
 		AgentDatasource updated = new AgentDatasource();
@@ -130,7 +132,7 @@ class AgentDatasourceServiceImplTest {
 		AgentDatasource result = service.addDatasourceToAgent(1L, 1);
 		assertNotNull(result);
 		verify(agentDatasourceMapper).enableRelation(1L, 1);
-		verify(tablesMapper).removeAllTables(10);
+		verify(tablesMapper, never()).removeAllTables(10);
 	}
 
 	@Test
