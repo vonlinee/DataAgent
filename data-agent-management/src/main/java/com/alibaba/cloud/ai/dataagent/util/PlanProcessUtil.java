@@ -15,6 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.util;
 
+import com.alibaba.cloud.ai.dataagent.dto.planner.ToolParameters;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
 import com.alibaba.cloud.ai.dataagent.dto.planner.Plan;
@@ -64,7 +65,7 @@ public final class PlanProcessUtil {
 
 	public static String getCurrentExecutionStepInstruction(OverAllState state) {
 		String instruction;
-		ExecutionStep.ToolParameters currentStepParams = PlanProcessUtil.getCurrentExecutionStep(state)
+		ToolParameters currentStepParams = PlanProcessUtil.getCurrentExecutionStep(state)
 			.getToolParameters();
 		instruction = currentStepParams != null ? currentStepParams.getInstruction() : "无";
 		return instruction;

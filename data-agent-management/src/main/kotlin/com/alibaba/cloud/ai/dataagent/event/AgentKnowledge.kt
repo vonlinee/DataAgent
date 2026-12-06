@@ -1,5 +1,5 @@
 /*
- * Copyright 2024-2026 the original author or authors.
+ * Copyright 2026-2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,27 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.alibaba.cloud.ai.dataagent.dto.search;
+package com.alibaba.cloud.ai.dataagent.event
 
-import lombok.Builder;
-import lombok.Data;
+import org.springframework.context.ApplicationEvent
+import java.time.Clock
 
-@Data
-@Builder
-public class AgentSearchRequest implements java.io.Serializable {
+/**
+ * Agent Knowledge Deletion Event
+ */
+class AgentKnowledgeDeletionEvent(source: Any, val knowledgeId: Int?) :
+    ApplicationEvent(source, Clock.systemDefaultZone())
 
-	@java.io.Serial
-	private static final long serialVersionUID = 1L;
-
-	private String agentId;
-
-	private String docVectorType;
-
-	@Builder.Default
-	private Double similarityThreshold = 0.2;
-
-	private String query;
-
-	private Integer topK;
-
-}
+/**
+ * Agent Knowledge Embedding Event
+ */
+class AgentKnowledgeEmbeddingEvent(source: Any, val knowledgeId: Int?, val splitterType: String?) :
+    ApplicationEvent(source, Clock.systemDefaultZone())

@@ -28,6 +28,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
+import com.alibaba.cloud.ai.dataagent.dto.planner.ToolParameters;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -151,9 +153,15 @@ class PlannerNodeTest {
 		Plan plan = parsePlan(execution);
 
 		assertEquals("分析用户查询，需要查询用户数据", plan.getThoughtProcess());
-		assertEquals(1, plan.getExecutionPlan().size());
-		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().getFirst().getToolToUse());
-		assertEquals("查询所有用户信息", plan.getExecutionPlan().getFirst().getToolParameters().getInstruction());
+        List<ExecutionStep> executionPlan = plan.getExecutionPlan();
+        assertNotNull(executionPlan);
+        assertEquals(1, executionPlan.size());
+        ExecutionStep first = executionPlan.getFirst();
+        assertNotNull(first);
+        assertEquals(SQL_GENERATE_NODE, first.getToolToUse());
+        ToolParameters toolParameters = first.getToolParameters();
+        assertNotNull(toolParameters);
+        assertEquals("查询所有用户信息", toolParameters.getInstruction());
 		assertTrue(execution.streamedText().contains(VALID_PLAN_JSON.trim()));
 	}
 
@@ -167,10 +175,20 @@ class PlannerNodeTest {
 
 		Plan plan = parsePlan(execute(plannerNode.apply(state), PLANNER_NODE_OUTPUT));
 
-		assertEquals(2, plan.getExecutionPlan().size());
-		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().get(0).getToolToUse());
-		assertEquals(PYTHON_GENERATE_NODE, plan.getExecutionPlan().get(1).getToolToUse());
-		assertEquals("分析销售趋势", plan.getExecutionPlan().get(1).getToolParameters().getInstruction());
+        List<ExecutionStep> executionPlan = plan.getExecutionPlan();
+        assertNotNull(executionPlan);
+        assertEquals(2, executionPlan.size());
+        ExecutionStep executionStep = plan.getExecutionPlan().getFirst();
+        assertNotNull(executionStep);
+        assertEquals(SQL_GENERATE_NODE, executionStep.getToolToUse());
+        ExecutionStep step = plan.getExecutionPlan().get(1);
+        assertNotNull(step);
+        assertEquals(PYTHON_GENERATE_NODE, step.getToolToUse());
+        ExecutionStep executionStep1 = plan.getExecutionPlan().get(1);
+        assertNotNull(executionStep1);
+        ToolParameters toolParameters = executionStep1.getToolParameters();
+        assertNotNull(toolParameters);
+        assertEquals("分析销售趋势", toolParameters.getInstruction());
 	}
 
 	@Test
@@ -182,8 +200,14 @@ class PlannerNodeTest {
 		Plan plan = parsePlan(execute(plannerNode.apply(state), PLANNER_NODE_OUTPUT));
 
 		assertEquals("根据问题生成SQL", plan.getThoughtProcess());
-		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().getFirst().getToolToUse());
-		assertEquals("查询所有用户信息", plan.getExecutionPlan().getFirst().getToolParameters().getInstruction());
+        List<ExecutionStep> executionPlan = plan.getExecutionPlan();
+        assertNotNull(executionPlan);
+        assertEquals(SQL_GENERATE_NODE, executionPlan.getFirst().getToolToUse());
+        ExecutionStep first = plan.getExecutionPlan().getFirst();
+        assertNotNull(first);
+        ToolParameters toolParameters = first.getToolParameters();
+        assertNotNull(toolParameters);
+        assertEquals("查询所有用户信息", toolParameters.getInstruction());
 		verifyNoInteractions(llmService);
 	}
 
@@ -225,7 +249,11 @@ class PlannerNodeTest {
 		ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
 		verify(llmService).callUser(promptCaptor.capture());
 
-		assertEquals("查询所有用户信息", plan.getExecutionPlan().getFirst().getToolParameters().getInstruction());
+        List<ExecutionStep> executionPlan = plan.getExecutionPlan();
+        assertNotNull(executionPlan);
+        ToolParameters toolParameters = executionPlan.getFirst().getToolParameters();
+        assertNotNull(toolParameters);
+        assertEquals("查询所有用户信息", toolParameters.getInstruction());
 		assertTrue(promptCaptor.getValue().contains("请不要使用Python分析，直接用SQL"));
 		assertTrue(promptCaptor.getValue().contains("<previous_plan>"));
 		assertTrue(promptCaptor.getValue().contains("分析用户查询，需要查询用户数据"));

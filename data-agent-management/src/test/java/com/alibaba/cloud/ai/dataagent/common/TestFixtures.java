@@ -18,6 +18,7 @@ package com.alibaba.cloud.ai.dataagent.common;
 import com.alibaba.cloud.ai.dataagent.dto.datasource.SqlRetryDto;
 import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
 import com.alibaba.cloud.ai.dataagent.dto.planner.Plan;
+import com.alibaba.cloud.ai.dataagent.dto.planner.ToolParameters;
 import com.alibaba.cloud.ai.dataagent.dto.prompt.IntentRecognitionOutputDTO;
 import com.alibaba.cloud.ai.dataagent.dto.prompt.QueryEnhanceOutputDTO;
 import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
@@ -111,7 +112,7 @@ public final class TestFixtures {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(stepNum);
 		step.setToolToUse(SQL_GENERATE_NODE);
-		ExecutionStep.ToolParameters params = new ExecutionStep.ToolParameters();
+		ToolParameters params = new ToolParameters();
 		params.setInstruction(instruction);
 		step.setToolParameters(params);
 		return step;
@@ -121,7 +122,7 @@ public final class TestFixtures {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(stepNum);
 		step.setToolToUse(PYTHON_GENERATE_NODE);
-		ExecutionStep.ToolParameters params = new ExecutionStep.ToolParameters();
+		ToolParameters params = new ToolParameters();
 		params.setInstruction(instruction);
 		step.setToolParameters(params);
 		return step;
@@ -131,7 +132,7 @@ public final class TestFixtures {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(stepNum);
 		step.setToolToUse(REPORT_GENERATOR_NODE);
-		ExecutionStep.ToolParameters params = new ExecutionStep.ToolParameters();
+		ToolParameters params = new ToolParameters();
 		params.setSummaryAndRecommendations(summary);
 		step.setToolParameters(params);
 		return step;

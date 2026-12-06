@@ -22,6 +22,7 @@ import com.alibaba.cloud.ai.graph.OverAllState;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static com.alibaba.cloud.ai.dataagent.constant.Constant.*;
@@ -39,7 +40,9 @@ class PlanProcessUtilTest {
 		assertNotNull(plan);
 		assertNotNull(plan.getExecutionPlan());
 		assertEquals(1, plan.getExecutionPlan().size());
-		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().get(0).getToolToUse());
+        ExecutionStep first = plan.getExecutionPlan().getFirst();
+        assertNotNull(first);
+        assertEquals(SQL_GENERATE_NODE, first.getToolToUse());
 	}
 
 	@Test
@@ -81,9 +84,7 @@ class PlanProcessUtilTest {
 
 	@Test
 	void getCurrentExecutionStep_emptyPlan_throwsException() {
-		Plan emptyPlan = new Plan();
-		emptyPlan.setThoughtProcess("test");
-		emptyPlan.setExecutionPlan(java.util.List.of());
+		Plan emptyPlan = new Plan("test", List.of());
 
 		assertThrows(IllegalStateException.class, () -> PlanProcessUtil.getCurrentExecutionStep(emptyPlan, 1));
 	}

@@ -18,6 +18,7 @@ package com.alibaba.cloud.ai.dataagent.workflow.node;
 import static com.alibaba.cloud.ai.dataagent.constant.Constant.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.alibaba.cloud.ai.dataagent.dto.planner.ToolParameters;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,14 +73,14 @@ class PlanExecutorNodeTest {
 		ExecutionStep step1 = new ExecutionStep();
 		step1.setStep(1);
 		step1.setToolToUse(SQL_GENERATE_NODE);
-		ExecutionStep.ToolParameters params1 = new ExecutionStep.ToolParameters();
+		ToolParameters params1 = new ToolParameters();
 		params1.setInstruction("查询所有用户");
 		step1.setToolParameters(params1);
 
 		ExecutionStep step2 = new ExecutionStep();
 		step2.setStep(2);
 		step2.setToolToUse(PYTHON_GENERATE_NODE);
-		ExecutionStep.ToolParameters params2 = new ExecutionStep.ToolParameters();
+		ToolParameters params2 = new ToolParameters();
 		params2.setInstruction("分析数据");
 		step2.setToolParameters(params2);
 
@@ -134,7 +135,7 @@ class PlanExecutorNodeTest {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(1);
 		step.setToolToUse(SQL_GENERATE_NODE);
-		ExecutionStep.ToolParameters params = new ExecutionStep.ToolParameters();
+		ToolParameters params = new ToolParameters();
 		params.setInstruction("SQL生成");
 		step.setToolParameters(params);
 		Plan plan = new Plan();
@@ -191,7 +192,7 @@ class PlanExecutorNodeTest {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(1);
 		step.setToolToUse(SQL_GENERATE_NODE);
-		step.setToolParameters(new ExecutionStep.ToolParameters());
+		step.setToolParameters(new ToolParameters());
 		Plan plan = new Plan();
 		plan.setThoughtProcess("测试");
 		plan.setExecutionPlan(List.of(step));
@@ -210,7 +211,7 @@ class PlanExecutorNodeTest {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(1);
 		step.setToolToUse(PYTHON_GENERATE_NODE);
-		step.setToolParameters(new ExecutionStep.ToolParameters());
+		step.setToolParameters(new ToolParameters());
 		Plan plan = new Plan();
 		plan.setThoughtProcess("测试");
 		plan.setExecutionPlan(List.of(step));
@@ -233,7 +234,7 @@ class PlanExecutorNodeTest {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(1);
 		step.setToolToUse("unknown_node"); // Direct uppercase string
-		ExecutionStep.ToolParameters params = new ExecutionStep.ToolParameters();
+		ToolParameters params = new ToolParameters();
 		params.setInstruction("测试");
 		step.setToolParameters(params);
 		Plan plan = new Plan();
@@ -255,7 +256,7 @@ class PlanExecutorNodeTest {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(1);
 		step.setToolToUse(REPORT_GENERATOR_NODE);
-		step.setToolParameters(new ExecutionStep.ToolParameters());
+		step.setToolParameters(new ToolParameters());
 		Plan plan = new Plan();
 		plan.setThoughtProcess("测试");
 		plan.setExecutionPlan(List.of(step));
@@ -318,7 +319,7 @@ class PlanExecutorNodeTest {
 		ExecutionStep step = new ExecutionStep();
 		step.setStep(1);
 		step.setToolToUse(SQL_GENERATE_NODE); // Use uppercase constant
-		ExecutionStep.ToolParameters params = new ExecutionStep.ToolParameters();
+		ToolParameters params = new ToolParameters();
 		params.setInstruction("SQL生成");
 		step.setToolParameters(params);
 		Plan plan = new Plan();

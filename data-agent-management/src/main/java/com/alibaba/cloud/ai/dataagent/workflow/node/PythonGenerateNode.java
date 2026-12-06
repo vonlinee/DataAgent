@@ -15,6 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.workflow.node;
 
+import com.alibaba.cloud.ai.dataagent.dto.planner.ToolParameters;
 import com.alibaba.cloud.ai.dataagent.properties.CodeExecutorProperties;
 import com.alibaba.cloud.ai.dataagent.dto.schema.SchemaDTO;
 import com.alibaba.cloud.ai.dataagent.enums.TextType;
@@ -107,7 +108,7 @@ public class PythonGenerateNode implements NodeAction {
 
 		ExecutionStep executionStep = PlanProcessUtil.getCurrentExecutionStep(state);
 
-		ExecutionStep.ToolParameters toolParameters = executionStep.getToolParameters();
+		ToolParameters toolParameters = executionStep.getToolParameters();
 
 		// Load Python code generation template
 		String systemPrompt = PromptConstant.getPythonGeneratorPromptTemplate()

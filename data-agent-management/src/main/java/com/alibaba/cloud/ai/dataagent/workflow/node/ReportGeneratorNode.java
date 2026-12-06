@@ -83,7 +83,7 @@ public class ReportGeneratorNode implements NodeAction {
 		// Parse plan and get current step
 		Plan plan = converter.convert(plannerNodeOutput);
 		ExecutionStep executionStep = getCurrentExecutionStep(plan, currentStep);
-		String summaryAndRecommendations = executionStep.getToolParameters().getSummaryAndRecommendations();
+		String summaryAndRecommendations = executionStep.getSummaryAndRecommendations();
 
 		// Get agent id from state
 		Long agentId = StateUtil.getAgentId(state);

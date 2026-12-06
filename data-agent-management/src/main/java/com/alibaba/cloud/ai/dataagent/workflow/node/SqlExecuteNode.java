@@ -31,7 +31,7 @@ import com.alibaba.cloud.ai.dataagent.connector.DbQueryParameter;
 import com.alibaba.cloud.ai.dataagent.connector.accessor.Accessor;
 import com.alibaba.cloud.ai.dataagent.constant.Constant;
 import com.alibaba.cloud.ai.dataagent.dto.datasource.SqlRetryDto;
-import com.alibaba.cloud.ai.dataagent.dto.planner.ExecutionStep;
+import com.alibaba.cloud.ai.dataagent.dto.planner.ToolParameters;
 import com.alibaba.cloud.ai.dataagent.enums.TextType;
 import com.alibaba.cloud.ai.dataagent.prompt.PromptHelper;
 import com.alibaba.cloud.ai.dataagent.properties.DataAgentProperties;
@@ -190,7 +190,7 @@ public class SqlExecuteNode implements NodeAction {
 					strResultSetJson);
 			result.put(SQL_EXECUTE_NODE_OUTPUT, updatedResults);
 
-			ExecutionStep.ToolParameters currentStepParams = PlanProcessUtil.getCurrentExecutionStep(state)
+			ToolParameters currentStepParams = PlanProcessUtil.getCurrentExecutionStep(state)
 				.getToolParameters();
 			currentStepParams.setSqlQuery(sqlQuery);
 		}
