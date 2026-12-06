@@ -124,9 +124,9 @@ class PythonWorkflowComponentTest {
 		NodeExecution execution = execute(pythonExecuteNode.apply(state), PYTHON_EXECUTE_NODE_OUTPUT);
 
 		assertThat(execution.finalResult()).containsEntry(PYTHON_IS_SUCCESS, true);
-		assertThat(JsonUtil.getObjectMapper()
-			.readValue((String) execution.finalResult().get(PYTHON_EXECUTE_NODE_OUTPUT),
-					new TypeReference<Map<String, Object>>() {
+
+		String nodeOutput = (String) execution.finalResult().get(PYTHON_EXECUTE_NODE_OUTPUT);
+		assertThat(JsonUtil.parseType(nodeOutput, new TypeReference<Map<String, Object>>() {
 					}))
 			.containsEntry("count", 2)
 			.containsEntry("mean", 150.0);
@@ -137,8 +137,10 @@ class PythonWorkflowComponentTest {
 		verify(pythonCodeExecutor).runTask(task.capture());
 		assertThat(task.getValue().code()).isEqualTo(generatedCode);
 		assertThat(task.getValue().dependencies()).isEmpty();
-		List<List<Map<String, String>>> pythonInput = JsonUtil.getObjectMapper()
-			.readValue(task.getValue().input(), new TypeReference<>() {
+
+		String result = task.getValue().input();
+
+		List<List<Map<String, String>>> pythonInput = JsonUtil.parseType(result, new TypeReference<>() {
 			});
 		assertThat(pythonInput)
 			.containsExactly(List.of(Map.of("name", "Alice", "amount", "100"), Map.of("name", "Bob", "amount", "200")));
@@ -172,7 +174,7 @@ class PythonWorkflowComponentTest {
 		sqlResult.setColumn(List.of("name", "amount"));
 		sqlResult.setData(List.of(Map.of("name", "Alice", "amount", "100"), Map.of("name", "Bob", "amount", "200")));
 		state.updateState(Map.of(TABLE_RELATION_OUTPUT, TestFixtures.createSchemaMap("test_db", "users"),
-				SQL_EXECUTE_NODE_OUTPUT, Map.of("step_1", JsonUtil.getObjectMapper().writeValueAsString(sqlResult)),
+				SQL_EXECUTE_NODE_OUTPUT, Map.of("step_1", JsonUtil.toJsonString(sqlResult)),
 				PYTHON_IS_SUCCESS, true, PYTHON_TRIES_COUNT, 0, QUERY_ENHANCE_NODE_OUTPUT,
 				TestFixtures.createQueryEnhanceMap("分析用户数据分布"), PLANNER_NODE_OUTPUT, planJson, PLAN_CURRENT_STEP, 2));
 		return state;

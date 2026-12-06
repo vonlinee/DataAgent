@@ -506,9 +506,8 @@ public class SchemaServiceImpl implements SchemaService {
 			String samplesStr = (String) meta.get("samples");
 			if (StringUtils.isNotBlank(samplesStr)) {
 				try {
-					List<String> samples = JsonUtil.getObjectMapper()
-						.readValue(samplesStr, new TypeReference<List<String>>() {
-						});
+					List<String> samples = JsonUtil.parseType(samplesStr, new TypeReference<>() {
+                    });
 					columnDTO.setData(samples);
 				}
 				catch (Exception e) {

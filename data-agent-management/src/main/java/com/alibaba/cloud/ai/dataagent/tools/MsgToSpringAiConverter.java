@@ -36,8 +36,6 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
 import java.util.Base64;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -152,7 +150,7 @@ final class MsgToSpringAiConverter {
         }
         try {
             return JsonUtil.toJsonString(input);
-        } catch (JsonProcessingException e) {
+        } catch (Throwable e) {
             throw new IllegalArgumentException("Failed to serialize tool arguments", e);
         }
     }

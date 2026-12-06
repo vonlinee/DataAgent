@@ -176,7 +176,7 @@ public class SqlExecuteNode implements NodeAction {
 			DbConfigBO dbConfig, DbQueryParameter dbQueryParameter, Accessor dbAccessor, Map<String, Object> result)
 			throws Exception {
 		ResultSetBO resultSetBO = dbAccessor.executeSqlAndReturnObject(dbConfig, dbQueryParameter);
-		String strResultSetJson = JsonUtil.getObjectMapper().writeValueAsString(resultSetBO);
+		String strResultSetJson = JsonUtil.toJsonString(resultSetBO);
 
 		result.put(SQL_REGENERATE_REASON, SqlRetryDto.empty());
 		result.put(SQL_RESULT_LIST_MEMORY, resultSetBO.getData());
@@ -219,8 +219,7 @@ public class SqlExecuteNode implements NodeAction {
 
 	private Flux<ChatResponse> resultPayloadResponses(ResultSetBO resultSetBO, DisplayStyleBO displayStyle) {
 		return Mono
-			.fromCallable(() -> JsonUtil.getObjectMapper()
-				.writeValueAsString(ResultBO.builder().resultSet(resultSetBO).displayStyle(displayStyle).build()))
+			.fromCallable(() -> JsonUtil.toJsonString(ResultBO.builder().resultSet(resultSetBO).displayStyle(displayStyle).build()))
 			.flatMapMany(
 					strResultJson -> Flux.just(ChatResponseUtil.createPureResponse(TextType.RESULT_SET.getStartSign()),
 							ChatResponseUtil.createPureResponse(strResultJson),
@@ -243,8 +242,7 @@ public class SqlExecuteNode implements NodeAction {
 				String userQuery = StateUtil.getCanonicalQuery(state);
 
 				// 将SQL结果转换为JSON字符串，限制数据量以避免提示词过长
-				String sqlResultJson = JsonUtil.getObjectMapper()
-					.writeValueAsString(resultSetBO.getData() != null
+				String sqlResultJson = JsonUtil.toJsonString(resultSetBO.getData() != null
 							? resultSetBO.getData().stream().limit(SAMPLE_DATA_NUMBER).toList() : null);
 
 				// 构建用户提示词，包含SQL结果数据

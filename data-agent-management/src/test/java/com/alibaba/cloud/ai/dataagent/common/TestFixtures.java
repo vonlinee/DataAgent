@@ -23,8 +23,6 @@ import com.alibaba.cloud.ai.dataagent.dto.prompt.QueryEnhanceOutputDTO;
 import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.state.strategy.ReplaceStrategy;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,8 +32,6 @@ import java.util.Map;
 import static com.alibaba.cloud.ai.dataagent.constant.Constant.*;
 
 public final class TestFixtures {
-
-	private static final ObjectMapper OBJECT_MAPPER = JsonUtil.getObjectMapper();
 
 	private TestFixtures() {
 	}
@@ -143,9 +139,8 @@ public final class TestFixtures {
 
 	public static String planToJson(Plan plan) {
 		try {
-			return OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(plan);
-		}
-		catch (JsonProcessingException e) {
+			return JsonUtil.toPrettyJsonString(plan);
+		} catch (Throwable e) {
 			throw new RuntimeException("Failed to serialize plan", e);
 		}
 	}

@@ -17,7 +17,6 @@ package com.alibaba.cloud.ai.dataagent.util;
 
 import com.alibaba.cloud.ai.dataagent.dto.prompt.QueryEnhanceOutputDTO;
 import com.alibaba.cloud.ai.graph.OverAllState;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Nullable;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.ai.document.Document;
@@ -37,8 +36,6 @@ import static com.alibaba.cloud.ai.dataagent.constant.Constant.QUERY_ENHANCE_NOD
  * @author zhangshenghang
  */
 public class StateUtil {
-
-	private static final ObjectMapper OBJECT_MAPPER = JsonUtil.getObjectMapper();
 
 	/**
 	 * Safely get string type state value
@@ -93,7 +90,7 @@ public class StateUtil {
 
 		// If it's a HashMap, but we need a complex object, use JSON conversion
 		if (value instanceof HashMap && !type.equals(HashMap.class)) {
-			return OBJECT_MAPPER.convertValue(value, type);
+			return JsonUtil.convertValue(value, type);
 		}
 
 		return type.cast(value);

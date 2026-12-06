@@ -77,7 +77,7 @@ public final class SqlResultSetExtractor {
 
 	private static List<Map<String, String>> parseRows(StepResult stepResult, Integer maxRowsPerStep) {
 		try {
-			ResultSetBO resultSet = JsonUtil.getObjectMapper().readValue(stepResult.json(), ResultSetBO.class);
+			ResultSetBO resultSet = JsonUtil.parseObject(stepResult.json(), ResultSetBO.class);
 			List<Map<String, String>> rows = resultSet.getData();
 			if (rows == null || rows.isEmpty()) {
 				return List.of();

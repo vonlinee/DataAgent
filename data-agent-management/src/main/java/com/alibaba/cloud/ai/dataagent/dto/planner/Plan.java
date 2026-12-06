@@ -19,7 +19,6 @@ import com.alibaba.cloud.ai.dataagent.constant.Constant;
 import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -59,9 +58,8 @@ public class Plan {
 		plan.setThoughtProcess("根据问题生成SQL");
 		plan.setExecutionPlan(List.of(step));
 		try {
-			return JsonUtil.getObjectMapper().writerWithDefaultPrettyPrinter().writeValueAsString(plan);
-		}
-		catch (JsonProcessingException e) {
+			return JsonUtil.toPrettyJsonString(plan);
+		} catch (Throwable e) {
 			throw new IllegalStateException("Failed to serialize NL2SQL plan", e);
 		}
 	}

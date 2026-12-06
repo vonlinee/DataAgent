@@ -15,24 +15,65 @@
  */
 package com.alibaba.cloud.ai.dataagent.util;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import lombok.Data;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class JsonUtilTest {
 
-	@Test
-	void testGetObjectMapper_parsesJson() throws Exception {
-		ObjectMapper mapper = JsonUtil.getObjectMapper();
-		assertEquals(42, mapper.readTree("{\"value\":42}").get("value").intValue());
-	}
+    @Test
+    void testGetObjectMapper_parsesJson() {
+        JsonNode node = JsonUtil.readJsonNode("{\"value\":42}", "value");
+        assertEquals(42, node.intValue());
+    }
 
-	@Test
-	void testGetObjectMapper_returnsSameInstance() {
-		ObjectMapper first = JsonUtil.getObjectMapper();
-		ObjectMapper second = JsonUtil.getObjectMapper();
-		assertSame(first, second);
-	}
+    @Test
+    void testParseJsonArray_parsesJsonArray() {
+        String json = """
+                ["A", "B", "C"]
+                """;
 
+        List<String> list = JsonUtil.parseList(json, String.class);
+        assertEquals(3, list.size());
+        assertEquals("A", list.get(0));
+        assertEquals("B", list.get(1));
+        assertEquals("C", list.get(2));
+    }
+
+    @Test
+    void testParseJsonArray_parsesJsonArrayWithMixedTypes() {
+        String json = """
+                [1, "B", true]
+                """;
+        List<Object> list = JsonUtil.parseList(json, Object.class);
+        assertEquals(3, list.size());
+        assertEquals(1, list.get(0));
+        assertEquals("B", list.get(1));
+        assertEquals(true, list.get(2));
+    }
+
+    @Test
+    void testParseJsonArray_parsesJsonArrayWithNestedArray() {
+        String json = """
+                [
+                {"name" : "A"},
+                {"name" : "B"},
+                {"name" : "C"}
+                ]
+                """;
+        List<Person> list = JsonUtil.parseList(json, Person.class);
+        assertEquals(3, list.size());
+        assertEquals("A", list.get(0).name);
+        assertEquals("B", list.get(1).name);
+        assertEquals("C", list.get(2).name);
+    }
+}
+
+@Data
+class Person {
+    public String name;
 }

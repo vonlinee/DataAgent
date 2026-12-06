@@ -152,8 +152,8 @@ class PlannerNodeTest {
 
 		assertEquals("分析用户查询，需要查询用户数据", plan.getThoughtProcess());
 		assertEquals(1, plan.getExecutionPlan().size());
-		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().get(0).getToolToUse());
-		assertEquals("查询所有用户信息", plan.getExecutionPlan().get(0).getToolParameters().getInstruction());
+		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().getFirst().getToolToUse());
+		assertEquals("查询所有用户信息", plan.getExecutionPlan().getFirst().getToolParameters().getInstruction());
 		assertTrue(execution.streamedText().contains(VALID_PLAN_JSON.trim()));
 	}
 
@@ -182,8 +182,8 @@ class PlannerNodeTest {
 		Plan plan = parsePlan(execute(plannerNode.apply(state), PLANNER_NODE_OUTPUT));
 
 		assertEquals("根据问题生成SQL", plan.getThoughtProcess());
-		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().get(0).getToolToUse());
-		assertEquals("查询所有用户信息", plan.getExecutionPlan().get(0).getToolParameters().getInstruction());
+		assertEquals(SQL_GENERATE_NODE, plan.getExecutionPlan().getFirst().getToolToUse());
+		assertEquals("查询所有用户信息", plan.getExecutionPlan().getFirst().getToolParameters().getInstruction());
 		verifyNoInteractions(llmService);
 	}
 
@@ -225,7 +225,7 @@ class PlannerNodeTest {
 		ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
 		verify(llmService).callUser(promptCaptor.capture());
 
-		assertEquals("查询所有用户信息", plan.getExecutionPlan().get(0).getToolParameters().getInstruction());
+		assertEquals("查询所有用户信息", plan.getExecutionPlan().getFirst().getToolParameters().getInstruction());
 		assertTrue(promptCaptor.getValue().contains("请不要使用Python分析，直接用SQL"));
 		assertTrue(promptCaptor.getValue().contains("<previous_plan>"));
 		assertTrue(promptCaptor.getValue().contains("分析用户查询，需要查询用户数据"));
@@ -263,10 +263,10 @@ class PlannerNodeTest {
 		assertFalse(promptCaptor.getValue().contains("业务知识：用户表包含所有注册用户"));
 	}
 
-	private Plan parsePlan(NodeExecution execution) throws Exception {
+	private Plan parsePlan(NodeExecution execution) {
 		String planJson = (String) execution.finalResult().get(PLANNER_NODE_OUTPUT);
 		assertNotNull(planJson);
-		return JsonUtil.getObjectMapper().readValue(planJson, Plan.class);
+		return JsonUtil.parseObject(planJson, Plan.class);
 	}
 
 }

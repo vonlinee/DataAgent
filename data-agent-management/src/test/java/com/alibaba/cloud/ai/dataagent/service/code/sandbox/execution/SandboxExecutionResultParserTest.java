@@ -32,7 +32,7 @@ class SandboxExecutionResultParserTest {
 	@Test
 	void parse_extractsLastEnvelopeFromEscapedSandboxProtocol() throws Exception {
 		SandboxExecutionResult expected = new SandboxExecutionResult(true, "{\"ok\":true}", "", null, null);
-		String json = JsonUtil.getObjectMapper().writeValueAsString(expected);
+		String json = JsonUtil.toJsonString(expected);
 		String encoded = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
 		String response = "{\"content\":[{\"text\":\"cell output\\\\n" + PythonSandboxBootstrapBuilder.RESULT_MARKER
 				+ encoded + "\\\\n\"}]}";

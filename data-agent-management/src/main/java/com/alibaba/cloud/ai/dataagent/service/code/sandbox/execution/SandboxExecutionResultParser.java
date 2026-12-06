@@ -63,10 +63,8 @@ public class SandboxExecutionResultParser {
 		}
 
 		try {
-			return JsonUtil.getObjectMapper()
-				.readValue(new String(decoded, StandardCharsets.UTF_8), SandboxExecutionResult.class);
-		}
-		catch (JsonProcessingException ex) {
+			return JsonUtil.parseObject(new String(decoded, StandardCharsets.UTF_8), SandboxExecutionResult.class);
+		} catch (Throwable ex) {
 			throw new IllegalArgumentException("Sandbox returned an invalid result envelope", ex);
 		}
 	}

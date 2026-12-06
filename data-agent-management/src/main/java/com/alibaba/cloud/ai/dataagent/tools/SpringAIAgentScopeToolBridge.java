@@ -267,8 +267,7 @@ public final class SpringAIAgentScopeToolBridge implements ApplicationContextAwa
             return new HashMap<>();
         }
         try {
-            Map<String, Object> schema = JsonUtil.getObjectMapper()
-                    .readValue(inputSchema, new TypeReference<LinkedHashMap<String, Object>>() {
+            Map<String, Object> schema = JsonUtil.parseType(inputSchema, new TypeReference<>() {
                     });
             return new HashMap<>(schema);
         } catch (Exception e) {
@@ -288,7 +287,7 @@ public final class SpringAIAgentScopeToolBridge implements ApplicationContextAwa
                 }
             }
         }
-        return JsonUtil.getObjectMapper().writeValueAsString(input);
+        return JsonUtil.toJsonString(input);
     }
 
     private static Set<String> getParameterNames(ToolDefinition definition) {

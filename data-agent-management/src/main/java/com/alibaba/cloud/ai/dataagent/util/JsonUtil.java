@@ -15,18 +15,70 @@
  */
 package com.alibaba.cloud.ai.dataagent.util;
 
+import com.alibaba.cloud.ai.dataagent.exceptions.UncheckedJsonProcessingException;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-public class JsonUtil {
+import java.util.List;
 
-	private static final ObjectMapper objectMapper = new ObjectMapper();
+public final class JsonUtil {
 
-	public static ObjectMapper getObjectMapper() {
-		return objectMapper;
-	}
+    private JsonUtil() {
+    }
 
-    public static String toJsonString(Object object) throws JsonProcessingException {
-        return objectMapper.writeValueAsString(object);
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
+    public static  <T> T convertValue(Object fromValue, Class<T> toValueType) {
+        return objectMapper.convertValue(fromValue, toValueType);
+    }
+
+    public static <T> T parseType(String json, TypeReference<T> valueType) {
+        try {
+            return objectMapper.readValue(json, valueType);
+        } catch (JsonProcessingException e) {
+            throw new UncheckedJsonProcessingException(e);
+        }
+    }
+
+    public static <T> List<T> parseList(String json, Class<T> type) {
+        try {
+            return objectMapper.readValue(json, objectMapper.getTypeFactory().constructCollectionType(List.class, type));
+        } catch (JsonProcessingException e) {
+            throw new UncheckedJsonProcessingException(e);
+        }
+    }
+
+    public static String toPrettyJsonString(Object object) {
+        try {
+            return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(object);
+        } catch (JsonProcessingException e) {
+            throw new UncheckedJsonProcessingException(e);
+        }
+    }
+
+    public static String toJsonString(Object object) {
+        try {
+            return objectMapper.writeValueAsString(object);
+        } catch (JsonProcessingException e) {
+            throw new UncheckedJsonProcessingException("Failed to convert object to JSON string", e);
+        }
+    }
+
+    public static <T> T parseObject(String json, Class<T> valueType) {
+        try {
+            return objectMapper.readValue(json, valueType);
+        } catch (JsonProcessingException e) {
+            throw new UncheckedJsonProcessingException(e);
+        }
+    }
+
+    public static JsonNode readJsonNode(String json, String path) {
+        try {
+            return objectMapper.readTree(json).get(path);
+        } catch (JsonProcessingException e) {
+            throw new UncheckedJsonProcessingException(e.getMessage(), e);
+        }
     }
 }

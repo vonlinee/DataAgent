@@ -17,7 +17,6 @@ package com.alibaba.cloud.ai.dataagent.service.code.sandbox.execution;
 
 import com.alibaba.cloud.ai.dataagent.properties.CodeExecutorProperties;
 import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -38,9 +37,8 @@ public class PythonSandboxBootstrapBuilder {
 	public String buildDependencyInstaller(List<String> dependencies) {
 		String dependenciesJson;
 		try {
-			dependenciesJson = JsonUtil.getObjectMapper().writeValueAsString(dependencies);
-		}
-		catch (JsonProcessingException ex) {
+			dependenciesJson = JsonUtil.toJsonString(dependencies);
+		} catch (Throwable ex) {
 			throw new IllegalArgumentException("Failed to serialize Python dependencies", ex);
 		}
 		String encodedDependencies = encode(dependenciesJson);

@@ -124,7 +124,7 @@ class TextToSqlWorkflowComponentTest {
 			.containsEntry(SQL_GENERATE_COUNT, 0);
 		@SuppressWarnings("unchecked")
 		Map<String, String> storedResults = (Map<String, String>) execution.finalResult().get(SQL_EXECUTE_NODE_OUTPUT);
-		ResultSetBO storedResult = JsonUtil.getObjectMapper().readValue(storedResults.get("step_1"), ResultSetBO.class);
+		ResultSetBO storedResult = JsonUtil.parseObject(storedResults.get("step_1"), ResultSetBO.class);
 		assertThat(storedResult.getData()).containsExactlyElementsOf(rows);
 		assertThat(storedResult.getColumn()).containsExactly("id", "name", "email");
 

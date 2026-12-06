@@ -126,10 +126,8 @@ public class Nl2SqlServiceImpl implements Nl2SqlService {
 				String jsonContent = MarkdownParserUtil.extractText(content);
 				List<String> tableList;
 				try {
-					tableList = JsonUtil.getObjectMapper().readValue(jsonContent, new TypeReference<List<String>>() {
-					});
-				}
-				catch (Exception e) {
+					tableList = JsonUtil.parseList(jsonContent, String.class);
+				} catch (Exception e) {
 					log.error("Failed to parse table selection response: {}", jsonContent, e);
 					throw new IllegalStateException(jsonContent);
 				}

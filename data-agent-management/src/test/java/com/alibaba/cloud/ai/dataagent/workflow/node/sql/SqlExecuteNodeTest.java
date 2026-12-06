@@ -143,11 +143,11 @@ class SqlExecuteNodeTest {
 		when(databaseUtil.getAgentAccessor(1L)).thenReturn(accessor);
 	}
 
-	private ResultBO extractResultSetPayload(String streamedText) throws Exception {
-		return extractResultSetPayloads(streamedText).get(0);
+	private ResultBO extractResultSetPayload(String streamedText) {
+		return extractResultSetPayloads(streamedText).getFirst();
 	}
 
-	private List<ResultBO> extractResultSetPayloads(String streamedText) throws Exception {
+	private List<ResultBO> extractResultSetPayloads(String streamedText) {
 		String startSign = TextType.RESULT_SET.getStartSign();
 		String endSign = TextType.RESULT_SET.getEndSign();
 		List<ResultBO> payloads = new ArrayList<>();
@@ -160,14 +160,14 @@ class SqlExecuteNodeTest {
 			start += startSign.length();
 			int end = streamedText.indexOf(endSign, start);
 			assertTrue(end > start, "RESULT_SET end marker must be emitted");
-			payloads.add(JsonUtil.getObjectMapper().readValue(streamedText.substring(start, end), ResultBO.class));
+			payloads.add(JsonUtil.parseObject(streamedText.substring(start, end), ResultBO.class));
 			offset = end + endSign.length();
 		}
 		assertFalse(payloads.isEmpty(), "RESULT_SET start marker must be emitted");
 		return payloads;
 	}
 
-	private String streamedText(List<GraphResponse<StreamingOutput>> responses) {
+	private String streamedText(List<GraphResponse<StreamingOutput<String>>> responses) {
 		return responses.stream()
 			.filter(response -> !response.isDone() && !response.isError())
 			.map(response -> response.getOutput().join().chunk())
@@ -189,7 +189,9 @@ class SqlExecuteNodeTest {
 		ResultBO payload = extractResultSetPayload(execution.streamedText());
 
 		assertEquals(resultSetBO, payload.getResultSet());
-		assertEquals("table", payload.getDisplayStyle().getType());
+        DisplayStyleBO displayStyle = payload.getDisplayStyle();
+        assertNotNull(displayStyle);
+        assertEquals("table", displayStyle.getType());
 		assertEquals(resultSetBO.getData(), execution.finalResult().get(SQL_RESULT_LIST_MEMORY));
 		assertEquals(SqlRetryDto.empty(), execution.finalResult().get(SQL_REGENERATE_REASON));
 		assertEquals(2, execution.finalResult().get(PLAN_CURRENT_STEP));
@@ -216,7 +218,8 @@ class SqlExecuteNodeTest {
 		NodeExecution execution = execute(sqlExecuteNode.apply(state), SQL_EXECUTE_NODE_OUTPUT);
 		ResultSetBO actual = extractResultSetPayload(execution.streamedText()).getResultSet();
 
-		assertEquals(List.of("id", "name", "age"), actual.getColumn());
+        assertNotNull(actual);
+        assertEquals(List.of("id", "name", "age"), actual.getColumn());
 		assertEquals(resultSetBO.getData(), actual.getData());
 	}
 
@@ -238,7 +241,7 @@ class SqlExecuteNodeTest {
 	}
 
 	@Test
-	void apply_connectionFailure_throwsException() throws Exception {
+	void apply_connectionFailure_throwsException() {
 		OverAllState state = createTestState();
 		setupBasicState(state);
 
@@ -327,6 +330,7 @@ class SqlExecuteNodeTest {
 		NodeExecution execution = execute(sqlExecuteNode.apply(state), SQL_EXECUTE_NODE_OUTPUT);
 
 		assertEquals(List.of(Map.of("department", "engineering")), execution.finalResult().get(SQL_RESULT_LIST_MEMORY));
+		@SuppressWarnings("unchecked")
 		Map<String, String> stepResults = (Map<String, String>) execution.finalResult().get(SQL_EXECUTE_NODE_OUTPUT);
 		assertEquals(2, stepResults.size());
 		assertTrue(stepResults.get("step_1").contains("sales"));
@@ -347,7 +351,9 @@ class SqlExecuteNodeTest {
 		NodeExecution execution = execute(sqlExecuteNode.apply(state), SQL_EXECUTE_NODE_OUTPUT);
 		ResultBO payload = extractResultSetPayload(execution.streamedText());
 
-		assertNull(payload.getResultSet().getData());
+        ResultSetBO resultSet = payload.getResultSet();
+        assertNotNull(resultSet);
+        assertNull(resultSet.getData());
 		assertTrue(execution.finalResult().containsKey(SQL_RESULT_LIST_MEMORY));
 		assertNull(execution.finalResult().get(SQL_RESULT_LIST_MEMORY));
 		assertEquals(SqlRetryDto.empty(), execution.finalResult().get(SQL_REGENERATE_REASON));
@@ -372,9 +378,13 @@ class SqlExecuteNodeTest {
 		NodeExecution execution = execute(sqlExecuteNode.apply(state), SQL_EXECUTE_NODE_OUTPUT);
 		List<ResultBO> payloads = extractResultSetPayloads(execution.streamedText());
 
-		assertEquals(resultSetBO, payloads.get(0).getResultSet());
-		assertEquals("table", payloads.get(0).getDisplayStyle().getType());
-		assertEquals("bar", payloads.get(payloads.size() - 1).getDisplayStyle().getType());
+		assertEquals(resultSetBO, payloads.getFirst().getResultSet());
+        DisplayStyleBO displayStyle = payloads.getFirst().getDisplayStyle();
+        assertNotNull(displayStyle);
+        assertEquals("table", displayStyle.getType());
+        DisplayStyleBO chartStyle = payloads.getLast().getDisplayStyle();
+        assertNotNull(chartStyle);
+        assertEquals("bar", chartStyle.getType());
 		assertEquals(SqlRetryDto.empty(), execution.finalResult().get(SQL_REGENERATE_REASON));
 	}
 
@@ -397,7 +407,9 @@ class SqlExecuteNodeTest {
 		ResultBO payload = extractResultSetPayload(execution.streamedText());
 
 		assertEquals(resultSetBO, payload.getResultSet());
-		assertEquals("table", payload.getDisplayStyle().getType());
+        DisplayStyleBO displayStyle = payload.getDisplayStyle();
+        assertNotNull(displayStyle);
+        assertEquals("table", displayStyle.getType());
 		assertEquals(SqlRetryDto.empty(), execution.finalResult().get(SQL_REGENERATE_REASON));
 		assertFalse(execution.streamedText().contains("SQL执行失败"));
 	}
@@ -424,17 +436,19 @@ class SqlExecuteNodeTest {
 		when(llmService.toStringFlux(any())).thenCallRealMethod();
 
 		Map<String, Object> result = sqlExecuteNode.apply(state);
-		Flux<GraphResponse<StreamingOutput>> generator = (Flux<GraphResponse<StreamingOutput>>) result
+		Flux<GraphResponse<StreamingOutput<String>>> generator = (Flux<GraphResponse<StreamingOutput<String>>>) result
 			.get(SQL_EXECUTE_NODE_OUTPUT);
-		List<GraphResponse<StreamingOutput>> responses = new CopyOnWriteArrayList<>();
+		List<GraphResponse<StreamingOutput<String>>> responses = new CopyOnWriteArrayList<>();
 		AtomicReference<Throwable> failure = new AtomicReference<>();
 		generator.subscribe(responses::add, failure::set, completed::countDown);
 
 		assertTrue(chartSubscribed.await(1, TimeUnit.SECONDS), "chart generation was not subscribed");
 		List<ResultBO> pendingPayloads = extractResultSetPayloads(streamedText(responses));
 		assertEquals(1, pendingPayloads.size());
-		assertEquals(resultSetBO, pendingPayloads.get(0).getResultSet());
-		assertEquals("table", pendingPayloads.get(0).getDisplayStyle().getType());
+		assertEquals(resultSetBO, pendingPayloads.getFirst().getResultSet());
+        DisplayStyleBO style = pendingPayloads.getFirst().getDisplayStyle();
+        assertNotNull(style);
+        assertEquals("table", style.getType());
 		assertEquals(1L, completed.getCount(), "stream must still wait for the chart response");
 
 		chartResponse.tryEmitValue(ChatResponseUtil.createPureResponse("{\"type\":\"bar\"}"));
@@ -442,7 +456,11 @@ class SqlExecuteNodeTest {
 		assertNull(failure.get());
 		List<ResultBO> completedPayloads = extractResultSetPayloads(streamedText(responses));
 		assertEquals(List.of("table", "bar"),
-				completedPayloads.stream().map(payload -> payload.getDisplayStyle().getType()).toList());
+				completedPayloads.stream().map(payload -> {
+                    DisplayStyleBO displayStyle = payload.getDisplayStyle();
+                    assertNotNull(displayStyle);
+                    return displayStyle.getType();
+                }).toList());
 	}
 
 	@Test
@@ -462,7 +480,9 @@ class SqlExecuteNodeTest {
 		ResultBO payload = extractResultSetPayload(execution.streamedText());
 
 		assertEquals(resultSetBO, payload.getResultSet());
-		assertEquals("table", payload.getDisplayStyle().getType());
+        DisplayStyleBO displayStyle = payload.getDisplayStyle();
+        assertNotNull(displayStyle);
+        assertEquals("table", displayStyle.getType());
 		assertEquals(SqlRetryDto.empty(), execution.finalResult().get(SQL_REGENERATE_REASON));
 		verifyNoInteractions(llmService);
 	}
@@ -488,8 +508,11 @@ class SqlExecuteNodeTest {
 		NodeExecution execution = execute(sqlExecuteNode.apply(state), SQL_EXECUTE_NODE_OUTPUT);
 		ResultSetBO actual = extractResultSetPayload(execution.streamedText()).getResultSet();
 
-		assertEquals(dataWithNulls, actual.getData());
-		assertNull(actual.getData().get(0).get("name"));
+        assertNotNull(actual);
+        assertEquals(dataWithNulls, actual.getData());
+        List<Map<String, String>> data = actual.getData();
+        assertNotNull(data);
+        assertNull(data.getFirst().get("name"));
 		assertEquals(dataWithNulls, execution.finalResult().get(SQL_RESULT_LIST_MEMORY));
 	}
 
@@ -512,8 +535,11 @@ class SqlExecuteNodeTest {
 		NodeExecution execution = execute(sqlExecuteNode.apply(state), SQL_EXECUTE_NODE_OUTPUT);
 		ResultSetBO actual = extractResultSetPayload(execution.streamedText()).getResultSet();
 
-		assertEquals(1000, actual.getData().size());
-		assertEquals(Map.of("id", "0", "name", "user_0"), actual.getData().get(0));
+        assertNotNull(actual);
+        List<Map<String, String>> data = actual.getData();
+        assertNotNull(data);
+        assertEquals(1000, data.size());
+		assertEquals(Map.of("id", "0", "name", "user_0"), actual.getData().getFirst());
 		assertEquals(Map.of("id", "999", "name", "user_999"), actual.getData().get(999));
 		assertEquals(largeData, execution.finalResult().get(SQL_RESULT_LIST_MEMORY));
 	}

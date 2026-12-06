@@ -15,6 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.exceptions
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import java.io.Serial
 
 class InternalServerException(message: String?) : java.lang.RuntimeException(message)
@@ -48,3 +49,10 @@ class InvalidInputException : java.lang.RuntimeException {
     }
 }
 
+/**
+ * A wrapper unchecked exception for JsonProcessingException
+ */
+class UncheckedJsonProcessingException(message: String?, cause: JsonProcessingException?) :
+    RuntimeException(message, cause) {
+    constructor(cause: JsonProcessingException?) : this(cause?.message, cause)
+}

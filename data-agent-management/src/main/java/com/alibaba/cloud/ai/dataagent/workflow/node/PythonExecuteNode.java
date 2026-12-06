@@ -19,18 +19,12 @@ import com.alibaba.cloud.ai.dataagent.enums.TextType;
 import com.alibaba.cloud.ai.dataagent.service.code.PythonCodeExecutorService;
 import com.alibaba.cloud.ai.dataagent.service.code.sandbox.dependency.PythonDependencyMetadata;
 import com.alibaba.cloud.ai.dataagent.service.code.sandbox.dependency.PythonDependencyMetadataParser;
-import com.alibaba.cloud.ai.dataagent.util.JsonParseUtil;
+import com.alibaba.cloud.ai.dataagent.util.*;
 import com.alibaba.cloud.ai.dataagent.properties.CodeExecutorProperties;
 import com.alibaba.cloud.ai.graph.GraphResponse;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
 import com.alibaba.cloud.ai.graph.streaming.StreamingOutput;
-import com.alibaba.cloud.ai.dataagent.util.ChatResponseUtil;
-import com.alibaba.cloud.ai.dataagent.util.FluxUtil;
-import com.alibaba.cloud.ai.dataagent.util.JsonUtil;
-import com.alibaba.cloud.ai.dataagent.util.SqlResultSetExtractor;
-import com.alibaba.cloud.ai.dataagent.util.StateUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
@@ -55,8 +49,6 @@ public class PythonExecuteNode implements NodeAction {
 
 	private final PythonDependencyMetadataParser dependencyMetadataParser;
 
-	private final ObjectMapper objectMapper;
-
 	private final JsonParseUtil jsonParseUtil;
 
 	private final CodeExecutorProperties codeExecutorProperties;
@@ -66,7 +58,6 @@ public class PythonExecuteNode implements NodeAction {
 			CodeExecutorProperties codeExecutorProperties) {
 		this.pythonCodeExecutor = pythonCodeExecutor;
 		this.dependencyMetadataParser = dependencyMetadataParser;
-		this.objectMapper = JsonUtil.getObjectMapper();
 		this.jsonParseUtil = jsonParseUtil;
 		this.codeExecutorProperties = codeExecutorProperties;
 	}
@@ -85,7 +76,7 @@ public class PythonExecuteNode implements NodeAction {
 
 			PythonDependencyMetadata metadata = dependencyMetadataParser.parse(pythonCode);
 			PythonCodeExecutorService.TaskRequest taskRequest = new PythonCodeExecutorService.TaskRequest(pythonCode,
-					objectMapper.writeValueAsString(sqlResults), metadata.dependencies());
+					JsonUtil.toJsonString(sqlResults), metadata.dependencies());
 
 			// Run Python code
 			PythonCodeExecutorService.TaskResponse taskResponse = this.pythonCodeExecutor.runTask(taskRequest);
@@ -122,7 +113,7 @@ public class PythonExecuteNode implements NodeAction {
 			String stdout = taskResponse.stdOut();
 			Object value = jsonParseUtil.tryConvertToObject(stdout, Object.class);
 			if (value != null) {
-				stdout = objectMapper.writeValueAsString(value);
+				stdout = JsonUtil.toJsonString(value);
 			}
 			String finalStdout = stdout;
 

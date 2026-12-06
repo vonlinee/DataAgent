@@ -17,9 +17,7 @@ package com.alibaba.cloud.ai.dataagent.util;
 
 import com.alibaba.cloud.ai.dataagent.prompt.PromptConstant;
 import com.alibaba.cloud.ai.dataagent.service.llm.LlmService;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -47,7 +45,7 @@ public class JsonParseUtil {
 		Assert.hasText(json, "Input JSON string cannot be null or empty");
 		Assert.notNull(clazz, "Target class cannot be null");
 
-		return tryConvertToObjectInternal(json, (mapper, currentJson) -> mapper.readValue(currentJson, clazz));
+		return tryConvertToObjectInternal(json, (currentJson) -> JsonUtil.parseObject(currentJson, clazz));
 	}
 
 	/**
@@ -60,7 +58,7 @@ public class JsonParseUtil {
 		Assert.hasText(json, "Input JSON string cannot be null or empty");
 		Assert.notNull(typeReference, "TypeReference cannot be null");
 
-		return tryConvertToObjectInternal(json, (mapper, currentJson) -> mapper.readValue(currentJson, typeReference));
+		return tryConvertToObjectInternal(json, (currentJson) -> JsonUtil.parseType(currentJson, typeReference));
 	}
 
 	/**
@@ -72,13 +70,10 @@ public class JsonParseUtil {
 	private <T> T tryConvertToObjectInternal(String json, JsonParserFunction<T> parser) {
 		log.debug("Trying to convert JSON to object: {}", json);
 		String currentJson = removeThinkTags(json);
-		Exception lastException = null;
-		ObjectMapper objectMapper = JsonUtil.getObjectMapper();
-
+		Throwable lastException = null;
 		try {
-			return parser.parse(objectMapper, currentJson);
-		}
-		catch (JsonProcessingException e) {
+			return parser.parse(currentJson);
+		} catch (Throwable e) {
 			log.warn("Initial parsing failed, preparing to call LLM: {}", e.getMessage());
 		}
 
@@ -87,9 +82,8 @@ public class JsonParseUtil {
 				currentJson = callLlmToFix(currentJson,
 						lastException != null ? lastException.getMessage() : "Unknown error");
 
-				return parser.parse(objectMapper, currentJson);
-			}
-			catch (JsonProcessingException e) {
+				return parser.parse(currentJson);
+			} catch (Throwable e) {
 				lastException = e;
 				log.warn("Still failed after {} fix attempt: {}", i + 1, e.getMessage());
 
@@ -110,7 +104,7 @@ public class JsonParseUtil {
 	@FunctionalInterface
 	private interface JsonParserFunction<T> {
 
-		T parse(ObjectMapper mapper, String json) throws JsonProcessingException;
+		T parse(String json) throws Throwable;
 
 	}
 
