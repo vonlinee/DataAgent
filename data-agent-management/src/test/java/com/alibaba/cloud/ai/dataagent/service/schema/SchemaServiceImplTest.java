@@ -87,9 +87,7 @@ class SchemaServiceImplTest {
 	void schemaPersistsTableTypeFromJdbcMetadataWhenConnectorOmitsIt() throws Exception {
 		Accessor accessor = mock(Accessor.class);
 		DbConfigBO config = new DbConfigBO();
-		SchemaInitRequest request = new SchemaInitRequest();
-		request.setDbConfig(config);
-		request.setTables(List.of("orders"));
+		SchemaInitRequest request = new SchemaInitRequest(config, List.of("orders"));
 		when(accessorFactory.getAccessorByDbConfig(config)).thenReturn(accessor);
 		when(accessor.showForeignKeys(any(), any())).thenReturn(List.of());
 		when(accessor.fetchTables(any(), any())).thenReturn(List.of(TableInfoBO.builder().name("orders").build()));
@@ -100,8 +98,8 @@ class SchemaServiceImplTest {
 
 		ArgumentCaptor<List<TableInfoBO>> captor = ArgumentCaptor.forClass(List.class);
 		verify(datasourceTableMetadataStore).save(eq(1), captor.capture());
-		assertEquals("VIEW", captor.getValue().get(0).getType());
-		assertEquals("public", captor.getValue().get(0).getSchema());
+		assertEquals("VIEW", captor.getValue().getFirst().getType());
+		assertEquals("public", captor.getValue().getFirst().getSchema());
 	}
 
 	private Document createTableDoc(String name) {

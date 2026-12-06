@@ -35,22 +35,43 @@
 				variant="tonal"
 				color="primary"
 			>
-				{{ filteredColumns.length
-				}}<span v-if="searchQuery"> / {{ columns.length }}</span> 列
+				{{ total }} 列
 			</v-chip>
 		</div>
-		<v-text-field
-			v-if="table && !loading && columns.length > 0"
-			v-model="searchQuery"
-			label="搜索列"
-			placeholder="列名、类型或注释"
-			prepend-inner-icon="mdi-magnify"
-			variant="outlined"
-			density="compact"
-			clearable
-			hide-details
-			class="column-search mb-3"
-		/>
+		<div
+			v-if="table && !loading && (total > 0 || hasColumnFilter)"
+			class="column-filters"
+		>
+			<v-text-field
+				v-model="searchQuery"
+				label="搜索列"
+				placeholder="列名、类型或注释"
+				prepend-inner-icon="mdi-magnify"
+				variant="outlined"
+				density="compact"
+				clearable
+				hide-details
+				class="column-search"
+			/>
+			<v-select
+				v-model="typeFilter"
+				:items="columnTypeOptions"
+				label="类型"
+				variant="outlined"
+				density="compact"
+				hide-details
+				class="column-type-filter"
+			/>
+			<v-select
+				v-model="constraintFilter"
+				:items="constraintOptions"
+				label="约束"
+				variant="outlined"
+				density="compact"
+				hide-details
+				class="column-constraint-filter"
+			/>
+		</div>
 
 		<div v-if="!table" class="panel-empty">
 			<v-icon size="36" color="grey-lighten-1" class="mb-2"
@@ -68,7 +89,7 @@
 				>
 			</div>
 		</template>
-		<div v-else-if="columns.length === 0" class="panel-empty">
+		<div v-else-if="total === 0 && !hasColumnFilter" class="panel-empty">
 			<v-icon size="36" color="grey-lighten-1" class="mb-2"
 				>mdi-view-column-outline</v-icon
 			>
@@ -152,10 +173,10 @@
 
 			<div class="list-footer">
 				<span class="text-caption text-medium-emphasis">
-					{{ (page - 1) * itemsPerPage + 1 }}-{{
-						Math.min(page * itemsPerPage, filteredColumns.length)
+					{{ total ? (page - 1) * itemsPerPage + 1 : 0 }}-{{
+						Math.min(page * itemsPerPage, total)
 					}}
-					/ {{ filteredColumns.length }}
+					/ {{ total }}
 				</span>
 				<div class="d-flex align-center ga-3">
 					<v-select
@@ -186,6 +207,8 @@ import type { ColumnMetadata, TableMetadata } from '@/services/datasource';
 const props = defineProps<{
 	table: TableMetadata | null;
 	columns: ColumnMetadata[];
+	total: number;
+	columnTypes: string[];
 	loading: boolean;
 }>();
 
@@ -193,39 +216,84 @@ const emit = defineEmits<{
 	'update-column-description': [
 		payload: { column: ColumnMetadata; description: string },
 	];
+	'column-query': [
+		payload: {
+			keyword: string;
+			dataType: string;
+			constraint: string;
+			page: number;
+			pageSize: number;
+		},
+	];
 }>();
 
 const page = ref(1);
 const itemsPerPage = ref(10);
 const pageSizeOptions = [10, 20, 50, 100];
 const searchQuery = ref('');
+const typeFilter = ref('all');
+const constraintFilter = ref('all');
+const constraintOptions = [
+	{ title: '全部约束', value: 'all' },
+	{ title: '主键', value: 'primary' },
+	{ title: '非空', value: 'notnull' },
+	{ title: '无约束', value: 'none' },
+];
 const columns = computed(() => props.columns ?? []);
-const filteredColumns = computed(() => {
-	const query = searchQuery.value.trim().toLowerCase();
-	if (!query) return columns.value;
-	return columns.value.filter((column) =>
-		[column.name, column.type, column.description].some((value) =>
-			value?.toLowerCase().includes(query),
-		),
-	);
+const total = computed(() => props.total ?? 0);
+const columnTypeOptions = computed(() => {
+	return [
+		{ title: '全部类型', value: 'all' },
+		...props.columnTypes.map((type) => ({
+			title: type,
+			value: type.toLowerCase(),
+		})),
+	];
 });
+const hasColumnFilter = computed(
+	() =>
+		Boolean(searchQuery.value.trim()) ||
+		typeFilter.value !== 'all' ||
+		constraintFilter.value !== 'all',
+);
+const filteredColumns = computed(() => columns.value);
 const pageCount = computed(() =>
-	Math.max(1, Math.ceil(filteredColumns.value.length / itemsPerPage.value)),
+	Math.max(1, Math.ceil(total.value / itemsPerPage.value)),
 );
 const paginatedColumns = computed(() => {
 	const start = (page.value - 1) * itemsPerPage.value;
 	return filteredColumns.value.slice(start, start + itemsPerPage.value);
 });
 
+watch([searchQuery, typeFilter, constraintFilter, itemsPerPage], () => {
+	page.value = 1;
+	emitQuery();
+});
+watch(page, emitQuery);
+
 watch(
-	[() => props.table, () => props.columns, searchQuery, itemsPerPage],
+	() => props.table,
 	() => {
+		searchQuery.value = '';
+		typeFilter.value = 'all';
+		constraintFilter.value = 'all';
 		page.value = 1;
+		emitQuery();
 	},
 );
 watch(pageCount, (count) => {
 	if (page.value > count) page.value = count;
 });
+
+function emitQuery() {
+	emit('column-query', {
+		keyword: searchQuery.value.trim(),
+		dataType: typeFilter.value,
+		constraint: constraintFilter.value,
+		page: page.value,
+		pageSize: itemsPerPage.value,
+	});
+}
 </script>
 
 <style scoped>
@@ -266,8 +334,22 @@ watch(pageCount, (count) => {
 .column-count-chip {
 	flex: 0 0 auto;
 }
-.column-search {
+.column-filters {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin-bottom: 12px;
 	flex: 0 0 auto;
+	min-width: 0;
+}
+.column-search {
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+.column-type-filter,
+.column-constraint-filter {
+	flex: 0 0 128px;
 	min-height: 0;
 }
 .column-search :deep(.v-input__control),
@@ -343,6 +425,15 @@ watch(pageCount, (count) => {
 	max-width: 92px;
 }
 @media (max-width: 700px) {
+	.column-filters {
+		flex-direction: column;
+	}
+	.column-search,
+	.column-type-filter,
+	.column-constraint-filter {
+		width: 100%;
+		flex-basis: auto;
+	}
 	.columns-row {
 		grid-template-columns: minmax(100px, 1fr) minmax(82px, 0.9fr) minmax(
 				80px,

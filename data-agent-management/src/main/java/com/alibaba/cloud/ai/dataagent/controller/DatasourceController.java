@@ -30,6 +30,7 @@ import com.alibaba.cloud.ai.dataagent.service.datasource.DatasourceService;
 import com.alibaba.cloud.ai.dataagent.service.datasource.DatasourceCommentService;
 import com.alibaba.cloud.ai.dataagent.service.datasource.DatasourceMetadataService;
 import com.alibaba.cloud.ai.dataagent.vo.ApiResponse;
+import com.alibaba.cloud.ai.dataagent.vo.PageResult;
 import com.alibaba.cloud.ai.dataagent.vo.DatasourceConnectionTestResult;
 import jakarta.validation.Valid;
 import java.util.Arrays;
@@ -176,6 +177,21 @@ public class DatasourceController {
 		}
 	}
 
+	@GetMapping("/{id}/tables/initialized-details/page")
+	public PageResult<TableInfoBO> getInitializedDatasourceTableDetailsPage(@PathVariable Integer id,
+			@RequestParam(value = "keyword", required = false) String keyword,
+			@RequestParam(value = "type", defaultValue = "all") String type,
+			@RequestParam(value = "page", defaultValue = "1") int page,
+			@RequestParam(value = "pageSize", defaultValue = "10") int pageSize) {
+		checkDatasourceExists(id);
+		try {
+			return datasourceMetadataService.getInitializedDatasourceTableDetails(id, keyword, type, page, pageSize);
+		}
+		catch (Exception e) {
+			throw new InternalServerException("获取数据表分页详情失败：" + e.getMessage());
+		}
+	}
+
 	/**
 	 * Create data source
 	 */
@@ -207,16 +223,14 @@ public class DatasourceController {
 	 * Delete data source
 	 */
 	@DeleteMapping("/{id}")
-	public ApiResponse deleteDatasource(@PathVariable Integer id) {
+	public ApiResponse<String> deleteDatasource(@PathVariable Integer id) {
 		try {
 			checkDatasourceExists(id);
 			datasourceService.deleteDatasource(id);
-			return ApiResponse.success("数据源删除成功");
-		}
-		catch (ResponseStatusException e) {
+			return ApiResponse.success("数据源删除成功", "删除成功");
+		} catch (ResponseStatusException e) {
 			throw new InvalidInputException(e.getMessage());
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			throw new InternalServerException("删除失败：" + e.getMessage());
 		}
 	}
@@ -225,7 +239,7 @@ public class DatasourceController {
 	 * Test data source connection
 	 */
 	@PostMapping("/{id}/test")
-	public ApiResponse testConnection(@PathVariable Integer id) {
+	public ApiResponse<String> testConnection(@PathVariable Integer id) {
 		try {
 			boolean success = datasourceService.testConnection(id);
 			return success ? ApiResponse.success("连接测试成功") : ApiResponse.error("连接测试失败");
@@ -243,8 +257,7 @@ public class DatasourceController {
 		try {
 			DatasourceConnectionTestResult result = datasourceService.testConnection(datasource);
 			return ApiResponse.success("连接测试成功", result);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			log.warn("Datasource connection test failed: {}", e.getMessage());
 			return ApiResponse.error("连接测试失败：" + e.getMessage());
 		}
@@ -258,8 +271,7 @@ public class DatasourceController {
 		try {
 			List<String> columns = datasourceService.getTableColumns(id, tableName);
 			return ApiResponse.success("获取字段列表成功", columns);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			throw new InternalServerException("获取字段列表失败：" + e.getMessage());
 		}
 	}
@@ -270,8 +282,7 @@ public class DatasourceController {
 		try {
 			List<ColumnInfoBO> columns = datasourceMetadataService.getTableColumnDetails(id, tableName, schemaName);
 			return ApiResponse.success("获取字段详情成功", columns);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			throw new InternalServerException("获取字段详情失败：" + e.getMessage());
 		}
 	}
@@ -288,10 +299,33 @@ public class DatasourceController {
 			List<ColumnInfoBO> columns = datasourceMetadataService.getInitializedTableColumnDetails(id, tableName,
 					schemaName);
 			return ApiResponse.success("获取初始化字段详情成功", columns);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			throw new InternalServerException("获取初始化字段详情失败：" + e.getMessage());
 		}
+	}
+
+	@GetMapping("/{id}/tables/{tableName}/columns/initialized-details/page")
+	public PageResult<ColumnInfoBO> getInitializedTableColumnDetailsPage(@PathVariable Integer id,
+			@PathVariable String tableName, @RequestParam(value = "schema", required = false) String schemaName,
+			@RequestParam(value = "keyword", required = false) String keyword,
+			@RequestParam(value = "dataType", required = false) String dataType,
+			@RequestParam(value = "constraint", defaultValue = "all") String constraint,
+			@RequestParam(value = "page", defaultValue = "1") int page,
+			@RequestParam(value = "pageSize", defaultValue = "10") int pageSize) {
+		checkDatasourceExists(id);
+		try {
+			return datasourceMetadataService.getInitializedTableColumnDetails(id, tableName, schemaName, keyword, dataType,
+					constraint, page, pageSize);
+		} catch (Exception e) {
+			throw new InternalServerException("获取字段分页详情失败：" + e.getMessage());
+		}
+	}
+
+	@GetMapping("/{id}/tables/{tableName}/columns/initialized-details/types")
+	public List<String> getInitializedTableColumnTypes(@PathVariable Integer id, @PathVariable String tableName,
+			@RequestParam(value = "schema", required = false) String schemaName) {
+		checkDatasourceExists(id);
+		return datasourceMetadataService.getInitializedTableColumnTypes(id, tableName, schemaName);
 	}
 
 	/**
@@ -304,11 +338,9 @@ public class DatasourceController {
 		try {
 			datasourceCommentService.updateComments(id, request);
 			return ApiResponse.success("数据源元数据注释更新成功");
-		}
-		catch (UnsupportedOperationException exception) {
+		} catch (UnsupportedOperationException exception) {
 			throw new InvalidInputException(exception.getMessage());
-		}
-		catch (Exception exception) {
+		} catch (Exception exception) {
 			log.error("Failed to update comments for datasource: {}", id, exception);
 			throw new InternalServerException("数据源元数据注释更新失败：" + exception.getMessage());
 		}
@@ -322,8 +354,7 @@ public class DatasourceController {
 		try {
 			List<LogicalRelation> logicalRelations = datasourceService.getLogicalRelations(datasourceId);
 			return ApiResponse.success("success get logical relations", logicalRelations);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			log.error("Failed to get logical relations for datasource: {}", datasourceId, e);
 			throw new InternalServerException("获取逻辑外键失败：" + e.getMessage());
 		}
@@ -347,8 +378,7 @@ public class DatasourceController {
 
 			LogicalRelation created = datasourceService.addLogicalRelation(datasourceId, logicalRelation);
 			return ApiResponse.success("success create logical relation", created);
-		}
-		catch (Exception e) {
+		} catch (Exception e) {
 			log.error("Failed to add logical relation for datasource: {}", datasourceId, e);
 			throw new InternalServerException("添加逻辑外键失败：" + e.getMessage());
 		}

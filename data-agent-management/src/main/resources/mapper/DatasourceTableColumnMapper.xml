@@ -41,7 +41,7 @@
                     #{id}
                 </foreach>
             </if>
-            <if test="schemaName != null and schemaName != ''">
+            <if test="schemaName != null">
                 AND schema_name = #{schemaName}
             </if>
             <if test="schemaNames != null and schemaNames.size() > 0">
@@ -94,8 +94,54 @@
                 </foreach>
                 )
             </if>
+			<if test="keyword != null and keyword != ''">
+				AND (column_name LIKE CONCAT('%', #{keyword}, '%')
+					OR data_type LIKE CONCAT('%', #{keyword}, '%')
+					OR column_comment LIKE CONCAT('%', #{keyword}, '%'))
+			</if>
+			<if test="dataType != null and dataType != ''">
+				AND LOWER(data_type) = LOWER(#{dataType})
+			</if>
+			<if test="primaryOnly == true">
+				AND is_primary = TRUE
+			</if>
+			<if test="notNullOnly == true">
+				AND is_notnull = TRUE
+			</if>
+			<if test="noConstraint == true">
+				AND is_primary = FALSE AND is_notnull = FALSE
+			</if>
         </where>
         ORDER BY datasource_id, schema_name, table_name, ordinal_position, id
+		<if test="limit != null and limit > 0">
+			LIMIT #{limit} OFFSET #{offset}
+		</if>
+    </select>
+
+	<select id="countByQuery" parameterType="com.alibaba.cloud.ai.dataagent.dto.datasource.DatasourceTableColumnQuery"
+			resultType="long">
+		SELECT COUNT(*) FROM datasource_table_columns
+		<where>
+			<if test="datasourceId != null">AND datasource_id = #{datasourceId}</if>
+			<if test="schemaName != null">AND schema_name = #{schemaName}</if>
+			<if test="tableName != null and tableName != ''">AND table_name = #{tableName}</if>
+			<if test="keyword != null and keyword != ''">
+				AND (column_name LIKE CONCAT('%', #{keyword}, '%')
+					OR data_type LIKE CONCAT('%', #{keyword}, '%')
+					OR column_comment LIKE CONCAT('%', #{keyword}, '%'))
+			</if>
+			<if test="dataType != null and dataType != ''">AND LOWER(data_type) = LOWER(#{dataType})</if>
+			<if test="primaryOnly == true">AND is_primary = TRUE</if>
+			<if test="notNullOnly == true">AND is_notnull = TRUE</if>
+			<if test="noConstraint == true">AND is_primary = FALSE AND is_notnull = FALSE</if>
+		</where>
+	</select>
+
+    <select id="findColumnTypes" resultType="java.lang.String">
+        SELECT DISTINCT data_type FROM datasource_table_columns
+        WHERE datasource_id = #{datasourceId} AND schema_name = #{schemaName} AND table_name = #{tableName}
+        AND data_type IS NOT NULL AND data_type <![CDATA[ <> ]]> ''
+        ORDER BY data_type
     </select>
 
     <update id="updateColumnComment">

@@ -218,11 +218,15 @@ permissions and * limitations under the License. */
 			:datasource-id="metadataDatasourceId"
 			:datasource-name="metadataDatasourceName"
 			:tables="tableLists[metadataDatasourceId] ?? []"
+			:table-total="tableTotals[metadataDatasourceId] ?? 0"
 			:loading-tables="loadingTablesId === metadataDatasourceId"
 			:fetch-error="!!tableFetchError[metadataDatasourceId]"
 			:updating="updatingTablesId === metadataDatasourceId"
 			@update-tables="handleMetadataTablesUpdate"
 			@retry="retryFetchTables(metadataDatasource)"
+			@table-query="
+				(query) => fetchTablesForDatasource(metadataDatasourceId, query)
+			"
 		/>
 	</section>
 </template>
@@ -249,6 +253,13 @@ const togglingStatusId = ref<number | null>(null);
 const bindingDatasourceId = ref<number | null>(null);
 const datasourceList = ref<Datasource[]>([]);
 const tableLists = ref<Record<number, TableMetadata[]>>({});
+const tableTotals = ref<Record<number, number>>({});
+const tableQueries = ref<
+	Record<
+		number,
+		{ keyword: string; type: string; page: number; pageSize: number }
+	>
+>({});
 const selectedTables = ref<Record<number, string[]>>({});
 const loadingTablesId = ref<number | null>(null);
 const tableFetchError = ref<Record<number, boolean>>({});
@@ -466,19 +477,37 @@ function openMetadataDialog(item: Datasource) {
 	metadataDatasource.value = item;
 	selectedTables.value[item.id] = selectedTables.value[item.id] ?? [];
 	metadataDialogVisible.value = true;
-	void fetchTablesForDatasource(item.id);
+	void fetchTablesForDatasource(item.id, {
+		keyword: '',
+		type: 'all',
+		page: 1,
+		pageSize: 10,
+	});
 }
 
-async function fetchTablesForDatasource(datasourceId: number) {
+async function fetchTablesForDatasource(
+	datasourceId: number,
+	query = tableQueries.value[datasourceId] ?? {
+		keyword: '',
+		type: 'all',
+		page: 1,
+		pageSize: 10,
+	},
+) {
+	tableQueries.value[datasourceId] = query;
 	loadingTablesId.value = datasourceId;
 	tableFetchError.value = { ...tableFetchError.value, [datasourceId]: false };
 	try {
-		// 表列表可实时刷新，但表注释/类型优先使用最近一次初始化快照。
-		const tables =
-			await datasourceService.getInitializedDatasourceTableDetails(
+		const result =
+			await datasourceService.getInitializedDatasourceTableDetailsPage(
 				datasourceId,
+				{
+					...query,
+					type: query.type === 'all' ? 'all' : query.type.toUpperCase(),
+				},
 			);
-		tableLists.value[datasourceId] = tables ?? [];
+		tableLists.value[datasourceId] = result.data ?? [];
+		tableTotals.value[datasourceId] = result.total ?? 0;
 		if (!selectedTables.value[datasourceId])
 			selectedTables.value[datasourceId] = [];
 	} catch {

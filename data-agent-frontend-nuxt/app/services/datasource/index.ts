@@ -122,6 +122,14 @@ export interface DatasourceCommentTableChange {
 	columns: DatasourceCommentColumnChange[];
 }
 
+export interface MetadataPage<T> {
+	data: T[];
+	total: number;
+	pageNum: number;
+	pageSize: number;
+	totalPages: number;
+}
+
 /**
  * @description 创建逻辑外键关系的 DTO
  */
@@ -229,6 +237,17 @@ class DatasourceService {
 		}
 	}
 
+	async getInitializedDatasourceTableDetailsPage(
+		id: number,
+		params: { keyword?: string; type?: string; page: number; pageSize: number },
+	): Promise<MetadataPage<TableMetadata>> {
+		const response = await axios.get<MetadataPage<TableMetadata>>(
+			`${API_BASE_URL}/${id}/tables/initialized-details/page`,
+			{ params },
+		);
+		return response.data;
+	}
+
 	/**
 	 * @description 获取指定表的列名列表
 	 * @param {number} datasourceId - 数据源 ID
@@ -280,6 +299,37 @@ class DatasourceService {
 		} catch {
 			return [];
 		}
+	}
+
+	async getInitializedTableColumnDetailsPage(
+		datasourceId: number,
+		tableName: string,
+		params: {
+			schema?: string;
+			keyword?: string;
+			dataType?: string;
+			constraint?: string;
+			page: number;
+			pageSize: number;
+		},
+	): Promise<MetadataPage<ColumnMetadata>> {
+		const response = await axios.get<MetadataPage<ColumnMetadata>>(
+			`${API_BASE_URL}/${datasourceId}/tables/${encodeURIComponent(tableName)}/columns/initialized-details/page`,
+			{ params },
+		);
+		return response.data;
+	}
+
+	async getInitializedTableColumnTypes(
+		datasourceId: number,
+		tableName: string,
+		schema?: string,
+	): Promise<string[]> {
+		const response = await axios.get<string[]>(
+			`${API_BASE_URL}/${datasourceId}/tables/${encodeURIComponent(tableName)}/columns/initialized-details/types`,
+			{ params: schema ? { schema } : undefined },
+		);
+		return response.data ?? [];
 	}
 
 	/** Batch-save table and column comments to the DataAgent metadata snapshot. */

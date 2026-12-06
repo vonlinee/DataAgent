@@ -21,6 +21,7 @@ import com.alibaba.cloud.ai.dataagent.dto.datasource.DatasourceTableColumnQuery;
 import com.alibaba.cloud.ai.dataagent.mapper.AgentDatasourceTablesMapper;
 import com.alibaba.cloud.ai.dataagent.mapper.DatasourceTableColumnMapper;
 import com.alibaba.cloud.ai.dataagent.service.datasource.DatasourceTableMetadataStore;
+import com.alibaba.cloud.ai.dataagent.vo.PageResult;
 
 import java.util.*;
 import java.util.function.Function;
@@ -78,6 +79,17 @@ public class DatasourceTableMetadataStoreImpl implements DatasourceTableMetadata
 		return tablesMapper.getTableMetadataByDatasourceId(datasourceId);
 	}
 
+	@Override
+	public PageResult<TableInfoBO> findTables(Integer datasourceId, String keyword, String type, int pageNum,
+			int pageSize) {
+		List<TableInfoBO> data = tablesMapper.getTableMetadataPage(datasourceId, keyword, type, pageSize,
+			(pageNum - 1) * pageSize);
+		long total = tablesMapper.countTableMetadata(datasourceId, keyword, type);
+		PageResult<TableInfoBO> result = new PageResult<>(data, total, pageNum, pageSize, null);
+		result.calculateTotalPages();
+		return result;
+	}
+
 	/** Return cached table metadata keyed by normalized schema and table name. */
 	@Override
 	public Map<String, TableInfoBO> findTablesAsMap(Integer datasourceId) {
@@ -126,6 +138,16 @@ public class DatasourceTableMetadataStoreImpl implements DatasourceTableMetadata
 		}
 		List<ColumnInfoBO> columns = columnMapper.findByQuery(query);
 		return columns == null ? List.of() : columns;
+	}
+
+	@Override
+	public long countColumns(DatasourceTableColumnQuery query) {
+		return query == null ? 0 : columnMapper.countByQuery(query);
+	}
+
+	@Override
+	public List<String> findColumnTypes(Integer datasourceId, String tableName, String schemaName) {
+		return columnMapper.findColumnTypes(datasourceId, StringUtils.defaultString(schemaName), tableName);
 	}
 
 	private String tableKey(String schemaName, String tableName) {

@@ -18,6 +18,7 @@ package com.alibaba.cloud.ai.dataagent.service.datasource;
 import com.alibaba.cloud.ai.dataagent.bo.schema.ColumnInfoBO;
 import com.alibaba.cloud.ai.dataagent.bo.schema.TableInfoBO;
 import java.util.List;
+import com.alibaba.cloud.ai.dataagent.vo.PageResult;
 
 /** Read-only metadata contract for the datasource table browser. */
 public interface DatasourceMetadataService {
@@ -34,6 +35,9 @@ public interface DatasourceMetadataService {
 	/** Return table details merged with the metadata captured during initialization. */
 	List<TableInfoBO> getInitializedDatasourceTableDetails(Integer datasourceId) throws Exception;
 
+	PageResult<TableInfoBO> getInitializedDatasourceTableDetails(Integer datasourceId, String keyword, String type,
+			int pageNum, int pageSize) throws Exception;
+
 	/** Backward-compatible column lookup for callers that do not have a schema name. */
 	default List<ColumnInfoBO> getTableColumnDetails(Integer datasourceId, String tableName) throws Exception {
 		return getTableColumnDetails(datasourceId, tableName, null);
@@ -44,5 +48,10 @@ public interface DatasourceMetadataService {
 	/** Return only initialized column metadata; this method never queries the business database. */
 	List<ColumnInfoBO> getInitializedTableColumnDetails(Integer datasourceId, String tableName, String schemaName)
 			throws Exception;
+
+	PageResult<ColumnInfoBO> getInitializedTableColumnDetails(Integer datasourceId, String tableName, String schemaName,
+			String keyword, String dataType, String constraint, int pageNum, int pageSize) throws Exception;
+
+	List<String> getInitializedTableColumnTypes(Integer datasourceId, String tableName, String schemaName);
 
 }

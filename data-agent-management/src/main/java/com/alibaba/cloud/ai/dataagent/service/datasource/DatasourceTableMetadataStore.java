@@ -22,6 +22,7 @@ import com.alibaba.cloud.ai.dataagent.dto.datasource.DatasourceTableColumnQuery;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import com.alibaba.cloud.ai.dataagent.vo.PageResult;
 
 /**
  * Persists the database metadata captured during Schema initialization.
@@ -41,6 +42,8 @@ public interface DatasourceTableMetadataStore {
 	 * 查询表信息(不包含表的列信息)
 	 */
 	List<TableInfoBO> findTables(Integer datasourceId);
+
+	PageResult<TableInfoBO> findTables(Integer datasourceId, String keyword, String type, int pageNum, int pageSize);
 
 	/**
 	 * 查询表信息(不包含表的列信息)
@@ -80,6 +83,10 @@ public interface DatasourceTableMetadataStore {
 	 * @return matching initialized columns
 	 */
 	List<ColumnInfoBO> findColumns(DatasourceTableColumnQuery query);
+
+	long countColumns(DatasourceTableColumnQuery query);
+
+	List<String> findColumnTypes(Integer datasourceId, String tableName, String schemaName);
 
 	/** Backward-compatible lookup for callers that also provide a schema name. */
 	default List<ColumnInfoBO> findColumns(Integer datasourceId, String tableName, String schemaName) {

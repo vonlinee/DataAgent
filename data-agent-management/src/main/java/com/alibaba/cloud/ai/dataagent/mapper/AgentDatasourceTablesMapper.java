@@ -57,6 +57,38 @@ public interface AgentDatasourceTablesMapper {
 			""")
 	List<TableInfoBO> getTableMetadataByDatasourceId(@Param("datasourceId") int datasourceId);
 
+	@Select("""
+			SELECT DISTINCT adt.table_name AS name, adt.schema_name AS `schema`,
+			       adt.table_comment AS description, adt.table_type AS type
+			FROM agent_datasource_tables adt
+			JOIN agent_datasource ad ON ad.id = adt.agent_datasource_id
+			WHERE ad.datasource_id = #{datasourceId}
+			  AND (#{keyword} IS NULL OR adt.table_name LIKE CONCAT('%', #{keyword}, '%')
+			       OR adt.schema_name LIKE CONCAT('%', #{keyword}, '%')
+			       OR adt.table_comment LIKE CONCAT('%', #{keyword}, '%'))
+			  AND (#{type} = 'all' OR adt.table_type = #{type})
+			ORDER BY adt.table_name, adt.schema_name
+			LIMIT #{pageSize} OFFSET #{offset}
+			""")
+	List<TableInfoBO> getTableMetadataPage(@Param("datasourceId") int datasourceId,
+			@Param("keyword") String keyword, @Param("type") String type, @Param("pageSize") int pageSize,
+			@Param("offset") int offset);
+
+	@Select("""
+			SELECT COUNT(*) FROM (
+			  SELECT DISTINCT adt.table_name, adt.schema_name
+			  FROM agent_datasource_tables adt
+			  JOIN agent_datasource ad ON ad.id = adt.agent_datasource_id
+			  WHERE ad.datasource_id = #{datasourceId}
+			    AND (#{keyword} IS NULL OR adt.table_name LIKE CONCAT('%', #{keyword}, '%')
+			         OR adt.schema_name LIKE CONCAT('%', #{keyword}, '%')
+			         OR adt.table_comment LIKE CONCAT('%', #{keyword}, '%'))
+			    AND (#{type} = 'all' OR adt.table_type = #{type})
+			) metadata_tables
+			""")
+	long countTableMetadata(@Param("datasourceId") int datasourceId, @Param("keyword") String keyword,
+			@Param("type") String type);
+
 	/** Update the initialized comment/type for all agent relations sharing a table. */
 	@Update("""
 			UPDATE agent_datasource_tables

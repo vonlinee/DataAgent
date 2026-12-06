@@ -47,6 +47,22 @@ public interface DatasourceTableColumnMapper {
      */
     List<ColumnInfoBO> findByQuery(DatasourceTableColumnQuery query);
 
+	/** Count initialized columns matching the same filters as {@link #findByQuery}. */
+	long countByQuery(DatasourceTableColumnQuery query);
+
+	/**
+	 * find all column types
+	 *
+	 * @param datasourceId dataSource
+	 * @param schemaName   schema name
+	 * @param tableName    tableName
+	 * @return column types
+	 */
+	List<String> findColumnTypes(
+			@Param("datasourceId") Integer datasourceId,
+			@Param("schemaName") String schemaName,
+			@Param("tableName") String tableName);
+
     /**
      * Update one user-maintained column comment in the datasource snapshot.
      */

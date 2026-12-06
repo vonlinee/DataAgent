@@ -65,10 +65,13 @@
 					<DatasourceTableList
 						v-model:selected-tables="selectedTables"
 						:tables="tables"
+						:total="tableTotal"
+						:loading="loadingTables"
 						:selected-table-key="selectedTableKey"
 						:style="{ flex: `0 0 ${tablePanePercent}%` }"
 						@select-table="selectTable"
 						@update-table-description="updateTableDescription"
+						@table-query="(query) => emit('table-query', query)"
 					/>
 					<div
 						class="metadata-resizer"
@@ -89,8 +92,13 @@
 					<DatasourceColumnList
 						:table="selectedTable"
 						:columns="selectedColumns"
+						:total="selectedColumnTotal"
+						:column-types="selectedColumnTypes"
 						:loading="selectedTable ? isColumnsLoading(selectedTable) : false"
 						@update-column-description="updateColumnDescription"
+						@column-query="
+							(query) => selectedTable && loadColumns(selectedTable, query)
+						"
 					/>
 				</div>
 			</v-card-text>
@@ -134,6 +142,7 @@ const props = defineProps<{
 	datasourceId: number;
 	datasourceName: string;
 	tables: TableMetadata[];
+	tableTotal: number;
 	loadingTables: boolean;
 	fetchError: boolean;
 	updating: boolean;
@@ -142,9 +151,13 @@ const props = defineProps<{
 const emit = defineEmits<{
 	'update-tables': [comments: DatasourceCommentTableChange[]];
 	retry: [];
+	'table-query': [
+		payload: { keyword: string; type: string; page: number; pageSize: number },
+	];
 }>();
 
 const selectedTableKey = ref('');
+const selectedTableMetadata = ref<TableMetadata | null>(null);
 const workspaceRef = ref<HTMLElement | null>(null);
 const tablePanePercent = ref(38);
 const isResizing = ref(false);
@@ -153,20 +166,36 @@ const MAX_TABLE_PERCENT = 62;
 let previousBodyCursor = '';
 let previousBodyUserSelect = '';
 const columnCache = ref<Record<string, ColumnMetadata[]>>({});
+const columnPageCache = ref<Record<string, ColumnMetadata[]>>({});
+const columnTotals = ref<Record<string, number>>({});
+const columnTypes = ref<Record<string, string[]>>({});
 const columnsLoading = ref<Record<string, boolean>>({});
 const initialComments = ref<
 	Record<string, { table: string; columns: Record<string, string> }>
 >({});
+const tableDescriptionDrafts = ref<Record<string, string>>({});
 
 const tables = computed(() => props.tables ?? []);
 const datasourceName = computed(() => props.datasourceName || '数据源');
 const selectedTable = computed(
 	() =>
 		tables.value.find((table) => tableKey(table) === selectedTableKey.value) ??
-		null,
+		selectedTableMetadata.value,
 );
 const selectedColumns = computed(() =>
-	selectedTable.value ? columnsFor(selectedTable.value) : [],
+	selectedTable.value
+		? (columnPageCache.value[tableKey(selectedTable.value)] ?? [])
+		: [],
+);
+const selectedColumnTotal = computed(() =>
+	selectedTable.value
+		? (columnTotals.value[tableKey(selectedTable.value)] ?? 0)
+		: 0,
+);
+const selectedColumnTypes = computed(() =>
+	selectedTable.value
+		? (columnTypes.value[tableKey(selectedTable.value)] ?? [])
+		: [],
 );
 
 watch(
@@ -183,9 +212,14 @@ watch(
 	() => {
 		tablePanePercent.value = 38;
 		selectedTableKey.value = '';
+		selectedTableMetadata.value = null;
 		columnCache.value = {};
+		columnPageCache.value = {};
+		columnTotals.value = {};
+		columnTypes.value = {};
 		columnsLoading.value = {};
 		initialComments.value = {};
+		tableDescriptionDrafts.value = {};
 	},
 );
 
@@ -252,6 +286,8 @@ function tableKey(table: TableMetadata): string {
 function initializeTableSelection() {
 	for (const table of tables.value) {
 		const key = tableKey(table);
+		const draft = tableDescriptionDrafts.value[key];
+		if (draft !== undefined) table.description = draft;
 		if (!initialComments.value[key]) {
 			initialComments.value[key] = {
 				table: itemDescription(table),
@@ -259,38 +295,99 @@ function initializeTableSelection() {
 			};
 		}
 	}
-	if (
-		!tables.value.some((table) => tableKey(table) === selectedTableKey.value)
-	) {
+	if (!selectedTableKey.value) {
 		const firstTable = tables.value[0];
 		selectedTableKey.value = firstTable ? tableKey(firstTable) : '';
+		selectedTableMetadata.value = firstTable ?? null;
+	} else {
+		const currentTable = tables.value.find(
+			(table) => tableKey(table) === selectedTableKey.value,
+		);
+		if (currentTable) selectedTableMetadata.value = currentTable;
 	}
-	if (selectedTable.value) void loadColumns(selectedTable.value);
+	if (selectedTable.value && !columnCache.value[tableKey(selectedTable.value)])
+		void loadColumns(selectedTable.value);
 }
 
 function selectTable(table: TableMetadata) {
 	selectedTableKey.value = tableKey(table);
-	void loadColumns(table);
+	selectedTableMetadata.value = table;
+	void loadColumns(table, {
+		keyword: '',
+		dataType: 'all',
+		constraint: 'all',
+		page: 1,
+		pageSize: 10,
+	});
 }
 
-async function loadColumns(table: TableMetadata) {
+async function loadColumns(
+	table: TableMetadata,
+	query = {
+		keyword: '',
+		dataType: 'all',
+		constraint: 'all',
+		page: 1,
+		pageSize: 10,
+	},
+) {
 	const key = tableKey(table);
-	if (columnCache.value[key] || columnsLoading.value[key]) return;
 	columnsLoading.value = { ...columnsLoading.value, [key]: true };
 	try {
-		const columns = await datasourceService.getInitializedTableColumnDetails(
+		const result = await datasourceService.getInitializedTableColumnDetailsPage(
 			props.datasourceId,
 			table.name,
-			table.schema,
+			{
+				...query,
+				schema: table.schema,
+				dataType: query.dataType === 'all' ? undefined : query.dataType,
+			},
 		);
-		columnCache.value = { ...columnCache.value, [key]: columns };
+		const cachedColumns = new Map(
+			(columnCache.value[key] ?? []).map((column) => [column.name, column]),
+		);
+		for (const column of result.data ?? []) {
+			const cached = cachedColumns.get(column.name);
+			if (cached) {
+				const description = cached.description;
+				Object.assign(cached, column);
+				cached.description = description;
+			} else cachedColumns.set(column.name, column);
+		}
+		columnCache.value = {
+			...columnCache.value,
+			[key]: [...cachedColumns.values()],
+		};
+		columnPageCache.value = {
+			...columnPageCache.value,
+			[key]: (result.data ?? []).map(
+				(column) => cachedColumns.get(column.name)!,
+			),
+		};
+		columnTotals.value = { ...columnTotals.value, [key]: result.total ?? 0 };
+		if (!columnTypes.value[key]) {
+			columnTypes.value = {
+				...columnTypes.value,
+				[key]: await datasourceService.getInitializedTableColumnTypes(
+					props.datasourceId,
+					table.name,
+					table.schema,
+				),
+			};
+		}
 		initialComments.value = {
 			...initialComments.value,
 			[key]: {
 				table: initialComments.value[key]?.table ?? itemDescription(table),
-				columns: Object.fromEntries(
-					columns.map((column) => [column.name, itemDescription(column)]),
-				),
+				columns: {
+					...(initialComments.value[key]?.columns ?? {}),
+					...Object.fromEntries(
+						(result.data ?? []).map((column) => [
+							column.name,
+							itemDescription(column),
+						]),
+					),
+				},
 			},
 		};
 	} finally {
@@ -317,7 +414,13 @@ function updateTableDescription({
 	table: TableMetadata;
 	description: string;
 }) {
+	tableDescriptionDrafts.value = {
+		...tableDescriptionDrafts.value,
+		[tableKey(table)]: description,
+	};
 	table.description = description;
+	if (tableKey(table) === selectedTableKey.value)
+		selectedTableMetadata.value = table;
 }
 
 function updateColumnDescription({
@@ -365,6 +468,7 @@ function submitChanges() {
 					]),
 				),
 			};
+			tableDescriptionDrafts.value[key] = itemDescription(table);
 		}
 	}
 }

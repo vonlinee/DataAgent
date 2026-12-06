@@ -25,41 +25,54 @@
 					数据表
 				</div>
 				<div class="panel-meta text-caption text-medium-emphasis">
-					{{ selectedTables.length }} / {{ tables.length }} 个表已选择
+					{{ selectedTables.length }} / {{ total }} 个表已选择
 				</div>
 			</div>
 			<div class="d-flex ga-1">
-				<v-btn variant="text" size="small" @click="selectAll">全选</v-btn>
+				<v-btn variant="text" size="small" @click="selectAll">全选当前页</v-btn>
 				<v-btn variant="text" size="small" @click="clearAll">清空</v-btn>
 			</div>
 		</div>
 
-		<v-text-field
-			v-model="searchQuery"
-			label="搜索数据表"
-			placeholder="表名、schema 或注释"
-			prepend-inner-icon="mdi-magnify"
-			variant="outlined"
-			density="compact"
-			clearable
-			hide-details
-			class="table-search mb-3"
-		/>
+		<div class="table-filters">
+			<v-text-field
+				v-model="searchQuery"
+				label="搜索数据表"
+				placeholder="表名、schema 或注释"
+				prepend-inner-icon="mdi-magnify"
+				variant="outlined"
+				density="compact"
+				clearable
+				hide-details
+				class="table-search"
+			/>
+			<v-select
+				v-model="typeFilter"
+				:items="tableTypeOptions"
+				label="表类型"
+				variant="outlined"
+				density="compact"
+				hide-details
+				class="type-filter"
+			/>
+		</div>
 
-		<div v-if="filteredTables.length === 0" class="panel-empty">
+		<div v-if="filteredTables.length === 0 && !loading" class="panel-empty">
 			<v-icon size="32" color="grey-lighten-1" class="mb-2"
 				>mdi-table-search</v-icon
 			>
 			<span class="text-caption text-medium-emphasis">
-				{{ tables.length ? '没有匹配的数据表' : '暂无表数据' }}
+				{{ total ? '没有匹配的数据表' : '暂无表数据' }}
 			</span>
 		</div>
-		<v-data-table
+		<v-data-table-server
 			v-else
 			v-model:page="page"
 			v-model:items-per-page="itemsPerPage"
 			:headers="tableHeaders"
 			:items="filteredTables"
+			:items-length="total"
+			:loading="loading"
 			:item-value="tableKey"
 			:items-per-page-options="pageSizeOptions"
 			:footer-props="{
@@ -118,7 +131,7 @@
 					"
 				/>
 			</template>
-		</v-data-table>
+		</v-data-table-server>
 	</section>
 </template>
 
@@ -131,6 +144,8 @@ const selectedTables = defineModel<string[]>('selectedTables', {
 
 const props = defineProps<{
 	tables: TableMetadata[];
+	total: number;
+	loading?: boolean;
 	selectedTableKey: string;
 }>();
 
@@ -139,12 +154,21 @@ const emit = defineEmits<{
 	'update-table-description': [
 		payload: { table: TableMetadata; description: string },
 	];
+	'table-query': [
+		payload: { keyword: string; type: string; page: number; pageSize: number },
+	];
 }>();
 
 const searchQuery = ref('');
+const typeFilter = ref('all');
 const page = ref(1);
 const itemsPerPage = ref(10);
 const pageSizeOptions = [10, 20, 50, 100];
+const tableTypeOptions = [
+	{ title: '全部类型', value: 'all' },
+	{ title: '表', value: 'table' },
+	{ title: '视图', value: 'view' },
+];
 const tableHeaders = [
 	{ title: '', key: 'selection', sortable: false, width: 48 },
 	{ title: 'Schema名', key: 'schema', sortable: false },
@@ -154,19 +178,23 @@ const tableHeaders = [
 ];
 
 const tables = computed(() => props.tables ?? []);
-const filteredTables = computed(() => {
-	const query = searchQuery.value.trim().toLowerCase();
-	if (!query) return tables.value;
-	return tables.value.filter((table) =>
-		[table.schema, table.name, table.type, table.description].some((value) =>
-			value?.toLowerCase().includes(query),
-		),
-	);
-});
+const filteredTables = computed(() => tables.value);
+const total = computed(() => props.total ?? 0);
 
-watch([searchQuery, itemsPerPage], () => {
+watch([searchQuery, typeFilter, itemsPerPage], () => {
 	page.value = 1;
+	emitQuery();
 });
+watch(page, emitQuery);
+
+function emitQuery() {
+	emit('table-query', {
+		keyword: searchQuery.value.trim(),
+		type: typeFilter.value,
+		page: page.value,
+		pageSize: itemsPerPage.value,
+	});
+}
 
 function tableKey(table: TableMetadata): string {
 	return `${table.schema?.trim().toLowerCase() ?? ''}.${table.name.trim().toLowerCase()}`;
@@ -201,15 +229,20 @@ function clearAll() {
 
 function tableTypeLabel(type?: string): string {
 	const normalizedType = type?.trim().toUpperCase();
-	if (normalizedType?.includes('VIEW')) return '视图';
-	if (
-		normalizedType === 'TABLE' ||
-		normalizedType === 'BASE TABLE' ||
-		normalizedType === 'SYSTEM TABLE' ||
-		normalizedType === 'FOREIGN TABLE'
-	)
-		return '表';
+	if (isViewType(normalizedType)) return '视图';
+	if (isTableType(normalizedType)) return '表';
 	return type?.trim() || '未知';
+}
+
+function isViewType(type?: string): boolean {
+	return type?.trim().toUpperCase().includes('VIEW') ?? false;
+}
+
+function isTableType(type?: string): boolean {
+	const normalizedType = type?.trim().toUpperCase();
+	return ['TABLE', 'BASE TABLE', 'SYSTEM TABLE', 'FOREIGN TABLE'].includes(
+		normalizedType ?? '',
+	);
 }
 
 function tableTypeColor(type?: string): string {
@@ -252,8 +285,21 @@ function tableTypeColor(type?: string): string {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.table-search {
+.table-filters {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin-bottom: 12px;
 	flex: 0 0 auto;
+	min-width: 0;
+}
+.table-search {
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 0;
+}
+.type-filter {
+	flex: 0 0 136px;
 	min-height: 0;
 }
 .table-search :deep(.v-input__control),
@@ -319,6 +365,16 @@ function tableTypeColor(type?: string): string {
 	}
 	.table-grid {
 		flex: 0 0 auto;
+	}
+}
+@media (max-width: 520px) {
+	.table-filters {
+		flex-direction: column;
+	}
+	.table-search,
+	.type-filter {
+		width: 100%;
+		flex-basis: auto;
 	}
 }
 </style>

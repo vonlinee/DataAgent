@@ -17,6 +17,7 @@ package com.alibaba.cloud.ai.dataagent.service.datasource.impl;
 
 import com.alibaba.cloud.ai.dataagent.bo.schema.ColumnInfoBO;
 import com.alibaba.cloud.ai.dataagent.bo.schema.TableInfoBO;
+import com.alibaba.cloud.ai.dataagent.dto.datasource.DatasourceTableColumnQuery;
 import com.alibaba.cloud.ai.dataagent.bo.DbConfigBO;
 import com.alibaba.cloud.ai.dataagent.connector.DbQueryParameter;
 import com.alibaba.cloud.ai.dataagent.connector.accessor.Accessor;
@@ -28,6 +29,7 @@ import com.alibaba.cloud.ai.dataagent.service.datasource.DatasourceTableMetadata
 import com.alibaba.cloud.ai.dataagent.service.datasource.DatasourceService;
 import com.alibaba.cloud.ai.dataagent.service.datasource.handler.DatasourceTypeHandler;
 import com.alibaba.cloud.ai.dataagent.service.datasource.handler.registry.DatasourceTypeHandlerRegistry;
+import com.alibaba.cloud.ai.dataagent.vo.PageResult;
 import com.alibaba.cloud.ai.dataagent.entity.Datasource;
 import java.util.List;
 import java.sql.Connection;
@@ -112,6 +114,16 @@ public class DatasourceMetadataServiceImpl implements DatasourceMetadataService 
 		return cachedTables.values().stream()
 			.sorted(java.util.Comparator.comparing(TableInfoBO::getName))
 			.toList();
+	}
+
+	@Override
+	public PageResult<TableInfoBO> getInitializedDatasourceTableDetails(Integer datasourceId, String keyword,
+			String type, int pageNum, int pageSize) {
+		String normalizedType = StringUtils.defaultIfBlank(type, "all").toUpperCase(Locale.ROOT);
+		String normalizedKeyword = StringUtils.trimToEmpty(keyword);
+		int safePage = Math.max(1, pageNum);
+		int safePageSize = Math.max(1, Math.min(pageSize, 100));
+		return metadataStore.findTables(datasourceId, normalizedKeyword, normalizedType, safePage, safePageSize);
 	}
 
 	private List<TableInfoBO> readTableMetadata(Datasource datasource, DbConfigBO dbConfig, String schemaName) {
@@ -200,6 +212,39 @@ public class DatasourceMetadataServiceImpl implements DatasourceMetadataService 
 	public List<ColumnInfoBO> getInitializedTableColumnDetails(Integer datasourceId, String tableName, String schemaName) {
 		// 初始化快照统一使用空字符串表示默认 schema，避免 null 与空值无法匹配。
 		return metadataStore.findColumns(datasourceId, tableName, StringUtils.defaultString(schemaName));
+	}
+
+	@Override
+	public PageResult<ColumnInfoBO> getInitializedTableColumnDetails(Integer datasourceId, String tableName,
+			String schemaName, String keyword, String dataType, String constraint, int pageNum, int pageSize) {
+		int safePage = Math.max(1, pageNum);
+		int safePageSize = Math.max(1, Math.min(pageSize, 100));
+		DatasourceTableColumnQuery query = DatasourceTableColumnQuery.builder()
+			.datasourceId(datasourceId)
+			.tableName(tableName)
+			.schemaName(StringUtils.defaultString(schemaName))
+			.keyword(StringUtils.trimToNull(keyword))
+			.dataType(StringUtils.trimToNull(dataType))
+			.primaryOnly("primary".equalsIgnoreCase(constraint) ? true : null)
+			.notNullOnly("notnull".equalsIgnoreCase(constraint) ? true : null)
+			.noConstraint("none".equalsIgnoreCase(constraint) ? true : null)
+			.limit(safePageSize)
+			.offset((safePage - 1) * safePageSize)
+			.build();
+		List<ColumnInfoBO> data = metadataStore.findColumns(query);
+		long total = metadataStore.countColumns(query);
+		return pageResult(data, total, safePage, safePageSize);
+	}
+
+	@Override
+	public List<String> getInitializedTableColumnTypes(Integer datasourceId, String tableName, String schemaName) {
+		return metadataStore.findColumnTypes(datasourceId, tableName, schemaName);
+	}
+
+	private <T> PageResult<T> pageResult(List<T> data, long total, int pageNum, int pageSize) {
+		PageResult<T> result = new PageResult<>(data, total, pageNum, pageSize, null);
+		result.calculateTotalPages();
+		return result;
 	}
 
 }

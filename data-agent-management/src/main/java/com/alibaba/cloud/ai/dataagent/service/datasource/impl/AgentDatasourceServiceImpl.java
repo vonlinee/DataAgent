@@ -64,13 +64,11 @@ public class AgentDatasourceServiceImpl implements AgentDatasourceService {
 			// Create database configuration
 			DbConfigBO dbConfig = datasourceService.getDbConfig(datasource);
 
-			// Create SchemaInitRequest
-			SchemaInitRequest schemaInitRequest = new SchemaInitRequest();
-			schemaInitRequest.setDbConfig(dbConfig);
 			List<String> sharedTables = tablesMapper.getSelectedTablesByDatasourceId(datasourceId);
 			List<String> tablesToInitialize = sharedTables.isEmpty() ? tables : sharedTables;
-			schemaInitRequest.setTables(tablesToInitialize);
 
+			// Create SchemaInitRequest
+			SchemaInitRequest schemaInitRequest = new SchemaInitRequest(dbConfig, tablesToInitialize);
 			log.info("Created SchemaInitRequest for agent: {}, datasource: {}, tableCount: {}", agentIdStr,
 					datasourceId, tablesToInitialize.size());
 
