@@ -624,9 +624,47 @@ onUnmounted(() => {
 }
 
 .markdown-content :deep(pre) {
+	margin: 10px 0;
 	max-width: 100%;
 	overflow: auto;
 	border-radius: 8px;
+}
+
+.markdown-content :deep(ul),
+.markdown-content :deep(ol) {
+	margin: 0 0 12px;
+	padding-left: 24px;
+}
+
+.markdown-content :deep(li) {
+	margin: 3px 0;
+}
+
+.markdown-content :deep(table) {
+	width: 100%;
+	margin: 10px 0 14px;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+
+.markdown-content :deep(th),
+.markdown-content :deep(td) {
+	padding: 8px 12px;
+	border: 1px solid #e1e6ee;
+	text-align: left;
+}
+
+.markdown-content :deep(th) {
+	background: #f5f7fa;
+	color: #526176;
+	font-weight: 650;
+}
+
+.markdown-content :deep(blockquote) {
+	margin: 10px 0;
+	padding: 4px 12px;
+	border-left: 3px solid #b7c8f7;
+	color: #69778b;
 }
 
 .markdown-content :deep(a) {
