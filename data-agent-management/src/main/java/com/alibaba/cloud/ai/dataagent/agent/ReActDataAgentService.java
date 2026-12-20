@@ -50,7 +50,10 @@ public class ReActDataAgentService implements DataAgentService {
             agentCache.put(agentRequest.getConversationId(), dataAgent);
         }
 
-        return dataAgent.streamSearch(agentRequest, agent).map(AgentSseEventAdapter::toAgentResponse);
+        AgentStreamEventHandlerFactory.ExecutionMode mode = "EVALUATION".equalsIgnoreCase(agentRequest.getExecutionMode())
+                ? AgentStreamEventHandlerFactory.ExecutionMode.EVALUATION
+                : AgentStreamEventHandlerFactory.ExecutionMode.CHAT;
+        return dataAgent.streamSearch(agentRequest, agent, mode).map(AgentSseEventAdapter::toAgentResponse);
     }
 
     @Override

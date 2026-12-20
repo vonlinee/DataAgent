@@ -84,6 +84,9 @@ public class AgentRequest {
      */
     private boolean thinking;
 
+    /** Selects the event handling strategy without changing the ReAct execution path. */
+    private String executionMode = "CHAT";
+
     public String getOrNewThreadId() {
         return threadId == null || threadId.isBlank()
                 ? UUID.randomUUID().toString()
