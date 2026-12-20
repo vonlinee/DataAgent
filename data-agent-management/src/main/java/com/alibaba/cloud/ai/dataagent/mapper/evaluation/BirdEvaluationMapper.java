@@ -5,11 +5,16 @@ import com.alibaba.cloud.ai.dataagent.entity.evaluation.*; import org.apache.iba
  @Select("SELECT * FROM bird_dataset WHERE id=#{id}") BirdDataset dataset(@Param("id") Long id);
  @Insert("INSERT INTO bird_dataset(name,description,version,split,case_count,status,create_time,update_time) VALUES(#{name},#{description},#{version},#{split},0,'READY',NOW(),NOW())") @Options(useGeneratedKeys=true,keyProperty="id") int insertDataset(BirdDataset d);
  @Select("SELECT * FROM bird_case WHERE dataset_id=#{id} AND enabled=1 ORDER BY case_index") List<BirdCase> cases(@Param("id") Long id);
+ @Select("SELECT * FROM bird_case WHERE id=#{id}") BirdCase caseById(@Param("id") Long id);
  @Insert("INSERT INTO bird_case(dataset_id,case_index,db_id,question,evidence,gold_sql,difficulty,metadata_json,enabled,create_time) VALUES(#{datasetId},#{caseIndex},#{dbId},#{question},#{evidence},#{goldSql},#{difficulty},#{metadataJson},#{enabled},NOW())") @Options(useGeneratedKeys=true,keyProperty="id") int insertCase(BirdCase c);
  @Select("SELECT * FROM bird_evaluation_job ORDER BY create_time DESC") List<BirdEvaluationJob> jobs();
  @Select("SELECT * FROM bird_evaluation_job WHERE id=#{id}") BirdEvaluationJob job(@Param("id") Long id);
  @Insert("INSERT INTO bird_evaluation_job(name,dataset_id,agent_id,concurrency,timeout_seconds,status,create_time,update_time) VALUES(#{name},#{datasetId},#{agentId},#{concurrency},#{timeoutSeconds},'CREATED',NOW(),NOW())") @Options(useGeneratedKeys=true,keyProperty="id") int insertJob(BirdEvaluationJob j);
  @Update("UPDATE bird_evaluation_job SET status=#{status},update_time=NOW() WHERE id=#{id}") int updateJobStatus(@Param("id") Long id,@Param("status") String status);
  @Insert("INSERT INTO bird_evaluation_run(job_id,status,total_count,success_count,passed_count,failed_count,started_at) VALUES(#{jobId},#{status},#{totalCount},0,0,0,NOW())") @Options(useGeneratedKeys=true,keyProperty="id") int insertRun(BirdEvaluationRun r);
+ @Insert("INSERT INTO bird_case_run(run_id,case_id,status,predicted_sql,error_type,error_message,exact_match,execution_correct,score,latency_ms,started_at,finished_at) VALUES(#{runId},#{caseId},#{status},#{predictedSql},#{errorType},#{errorMessage},#{exactMatch},#{executionCorrect},#{score},#{latencyMs},NOW(),NOW())") int insertCaseRun(BirdCaseRun r);
+ @Update("UPDATE bird_evaluation_run SET status=#{status},success_count=#{successCount},passed_count=#{passedCount},failed_count=#{failedCount},finished_at=NOW() WHERE id=#{id}") int finishRun(BirdEvaluationRun r);
+ @Update("UPDATE bird_evaluation_job SET status=#{status},update_time=NOW() WHERE id=#{id}") int finishJob(@Param("id") Long id,@Param("status") String status);
  @Select("SELECT * FROM bird_evaluation_run WHERE job_id=#{id} ORDER BY id DESC") List<BirdEvaluationRun> runs(@Param("id") Long id);
+ @Select("SELECT * FROM bird_case_run WHERE run_id=#{id} ORDER BY id") List<BirdCaseRun> caseRuns(@Param("id") Long id);
 }
