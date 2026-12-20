@@ -48,7 +48,7 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
         BirdEvaluationJob job = mapper.job(id);
         if (job == null) throw new IllegalArgumentException("BIRD evaluation job not found: " + id);
         mapper.updateJobStatus(id, "QUEUED");
-        runJob(job);
+        java.util.concurrent.CompletableFuture.runAsync(() -> runJob(job));
         return mapper.job(id);
     }
     @Async("dbOperationExecutor")
