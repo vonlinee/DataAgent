@@ -71,6 +71,7 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
                         job.getTimeoutSeconds() == null ? 180 : job.getTimeoutSeconds()));
                 BirdSqlPredictionExtractor.ExtractionResult extraction = new BirdSqlPredictionExtractor().extract(answer);
                 caseRun.setPredictedSql(extraction.sql());
+                caseRun.setTraceSummary(com.alibaba.cloud.ai.dataagent.agent.EvaluationStreamEventHandler.takeSummary(request.getThreadId()));
                 if (extraction.sql() == null) { caseRun.setStatus("FAILED"); caseRun.setErrorType("SQL_NOT_FOUND"); caseRun.setErrorMessage(extraction.error()); failed++; }
                 else {
                     BirdSqlEvaluator.Score score = new BirdSqlEvaluator().evaluate(datasourceService.getJdbcDatasource(datasourceId), extraction.sql(), item.getGoldSql());
