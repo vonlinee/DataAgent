@@ -37,6 +37,9 @@ public class ReActDataAgentService implements DataAgentService {
     @Autowired
     private ModelConfigDataService modelConfigDataService;
 
+    @Autowired
+    private AgentStreamEventHandlerFactory handlerFactory;
+
     private final ConcurrentHashMap<String, DataAgent> agentCache = new ConcurrentHashMap<>();
 
     @Override
@@ -46,7 +49,7 @@ public class ReActDataAgentService implements DataAgentService {
         DataAgent dataAgent = agentCache.get(agentRequest.getConversationId());
         if (dataAgent == null) {
             ModelConfigDTO config = modelConfigDataService.getActiveConfigByType(ModelType.CHAT);
-            dataAgent = new DataAgent(config);
+            dataAgent = new DataAgent(config, handlerFactory);
             agentCache.put(agentRequest.getConversationId(), dataAgent);
         }
 
@@ -54,6 +57,14 @@ public class ReActDataAgentService implements DataAgentService {
                 ? AgentStreamEventHandlerFactory.ExecutionMode.EVALUATION
                 : AgentStreamEventHandlerFactory.ExecutionMode.CHAT;
         return dataAgent.streamSearch(agentRequest, agent, mode).map(AgentSseEventAdapter::toAgentResponse);
+    }
+
+    /** Starts a non-SSE run and collects its final answer for evaluation workers. */
+    public reactor.core.publisher.Mono<String> executeForEvaluation(AgentRequest request) {
+        request.setExecutionMode("EVALUATION");
+        return streamSearch(request).filter(event -> event.data() instanceof AgentStreamEvent stream
+                        && stream.eventType() == ReActEventType.FINAL_ANSWER)
+                .map(event -> event.data().getText()).next();
     }
 
     @Override
