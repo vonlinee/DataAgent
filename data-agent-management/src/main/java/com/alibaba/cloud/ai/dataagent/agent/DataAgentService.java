@@ -36,7 +36,7 @@ public interface DataAgentService {
      * Stops a running agent execution.
      *
      * @param conversationId conversation identifier
-     * @param threadId optional run identifier
+     * @param threadId       optional run identifier
      */
     void stopStream(String conversationId, String threadId);
 }

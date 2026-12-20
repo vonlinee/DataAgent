@@ -3,9 +3,12 @@ package com.alibaba.cloud.ai.dataagent.agent;
 import com.alibaba.cloud.ai.dataagent.enums.TextType;
 import io.agentscope.core.event.*;
 
-/** Default handler that preserves the interactive SSE protocol. */
+/**
+ * Default handler that preserves the interactive SSE protocol.
+ */
 final class NormalChatStreamEventHandler implements AgentStreamEventHandler {
-    @Override public void onEvent(RunState state, AgentEvent event) {
+    @Override
+    public void onEvent(RunState state, AgentEvent event) {
         AgentEventType type = event.getType();
         if (type == AgentEventType.THINKING_BLOCK_DELTA) {
             ThinkingBlockDeltaEvent e = (ThinkingBlockDeltaEvent) event;
@@ -24,12 +27,21 @@ final class NormalChatStreamEventHandler implements AgentStreamEventHandler {
             state.emitNode(ReActEventType.TOOL_RESULT, "ToolResult", state.toolStepId(e.getToolCallId(), e.getReplyId(), "tool-result"), e.getDelta(), DataAgent.inferTextType(e.getDelta()));
         } else if (type == AgentEventType.TEXT_BLOCK_DELTA) {
             TextBlockDeltaEvent e = (TextBlockDeltaEvent) event;
-            if (e.getDelta() != null) { state.answer.append(e.getDelta()); state.emitNode(ReActEventType.ASSISTANT, "Assistant", value(e.getBlockId(), "assistant"), e.getDelta()); }
+            if (e.getDelta() != null) {
+                state.answer.append(e.getDelta());
+                state.emitNode(ReActEventType.ASSISTANT, "Assistant", value(e.getBlockId(), "assistant"), e.getDelta());
+            }
         } else if (type == AgentEventType.AGENT_RESULT) {
             AgentResultEvent e = (AgentResultEvent) event;
             String answer = e.getResult() == null ? null : e.getResult().getTextContent();
-            if (answer != null && !answer.isBlank()) { state.answer.setLength(0); state.answer.append(answer); }
+            if (answer != null && !answer.isBlank()) {
+                state.answer.setLength(0);
+                state.answer.append(answer);
+            }
         }
     }
-    private static String value(String value, String fallback) { return value == null || value.isBlank() ? fallback : value; }
+
+    private static String value(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
+    }
 }

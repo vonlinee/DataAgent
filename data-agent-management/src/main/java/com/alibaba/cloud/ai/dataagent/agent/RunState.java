@@ -32,22 +32,32 @@ import java.util.concurrent.ConcurrentHashMap;
  * persisted conversation history or the multi-turn memory.</p>
  */
 @Data
-final class RunState {
+public class RunState {
 
-    /** Agent identifier associated with this run. */
+    /**
+     * Agent identifier associated with this run.
+     */
     public final String agentId;
 
-    /** Logical conversation identifier shared by multiple runs. */
+    /**
+     * Logical conversation identifier shared by multiple runs.
+     */
     public final String conversationId;
 
-    /** Identifier for this specific execution and its SSE stream. */
+    /**
+     * Identifier for this specific execution and its SSE stream.
+     */
     public final String threadId;
 
-    /** SSE sink used to publish Agent events to the client. */
+    /**
+     * SSE sink used to publish Agent events to the client.
+     */
     public final Sinks.Many<ServerSentEvent<AgentStreamEvent>> sink =
             Sinks.many().unicast().onBackpressureBuffer();
 
-    /** Full answer assembled from streamed text deltas. */
+    /**
+     * Full answer assembled from streamed text deltas.
+     */
     public final StringBuilder answer = new StringBuilder();
 
     /**
@@ -57,13 +67,19 @@ final class RunState {
      */
     private final Map<String, String> toolCorrelationIds = new ConcurrentHashMap<>();
 
-    /** AgentScope context used for the current execution and interruption. */
+    /**
+     * AgentScope context used for the current execution and interruption.
+     */
     public RuntimeContext context;
 
-    /** Agent instance executing this run. */
+    /**
+     * Agent instance executing this run.
+     */
     public ReActAgent agent;
 
-    /** Subscription for the Agent event stream, disposed when the run is cancelled. */
+    /**
+     * Subscription for the Agent event stream, disposed when the run is cancelled.
+     */
     public Disposable subscription;
 
     AgentStreamEventHandler eventHandler;

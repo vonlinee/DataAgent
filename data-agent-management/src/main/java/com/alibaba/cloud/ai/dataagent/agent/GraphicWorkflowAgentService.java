@@ -62,7 +62,7 @@ public class GraphicWorkflowAgentService implements DataAgentService {
                     // Protocol events carry state transitions in eventType and do not require
                     // display text.
                     if (sse.data() != null && sse.data().getEventType() != null
-                        && !GraphEventType.NODE_OUTPUT.equals(sse.data().getEventType())) {
+                            && !GraphEventType.NODE_OUTPUT.equals(sse.data().getEventType())) {
                         return true;
                     }
                     // 判断字符串是否为空

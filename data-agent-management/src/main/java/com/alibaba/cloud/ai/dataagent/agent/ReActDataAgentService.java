@@ -59,7 +59,9 @@ public class ReActDataAgentService implements DataAgentService {
         return dataAgent.streamSearch(agentRequest, agent, mode).map(AgentSseEventAdapter::toAgentResponse);
     }
 
-    /** Starts a non-SSE run and collects its final answer for evaluation workers. */
+    /**
+     * Starts a non-SSE run and collects its final answer for evaluation workers.
+     */
     public reactor.core.publisher.Mono<String> executeForEvaluation(AgentRequest request) {
         request.setExecutionMode("EVALUATION");
         return streamSearch(request).filter(event -> event.data() instanceof AgentStreamEvent stream

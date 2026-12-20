@@ -24,7 +24,7 @@ import com.alibaba.cloud.ai.dataagent.enums.TextType;
 import com.alibaba.cloud.ai.dataagent.tools.*;
 import io.agentscope.core.ReActAgent;
 import io.agentscope.core.agent.RuntimeContext;
-import io.agentscope.core.event.*;
+import io.agentscope.core.event.AgentEventType;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.MsgRole;
 import io.agentscope.core.message.TextBlock;
@@ -300,13 +300,19 @@ class DataAgent {
 
         state.subscription = currentAgent.streamEvents(userMessage, context)
                 .subscribe(event -> {
-                    handler.onEvent(state, event);
-                    if (event.getType() == AgentEventType.EXCEED_MAX_ITERS) {
-                        finishWithError(state, new IllegalStateException("ReAct 循环超过最大迭代次数"));
-                    }
-                },
-                        error -> { handler.onError(state, error); finishWithError(state, error); },
-                        () -> { handler.onCompleted(state, null); finishSuccessfully(state); });
+                            handler.onEvent(state, event);
+                            if (event.getType() == AgentEventType.EXCEED_MAX_ITERS) {
+                                finishWithError(state, new IllegalStateException("ReAct 循环超过最大迭代次数"));
+                            }
+                        },
+                        error -> {
+                            handler.onError(state, error);
+                            finishWithError(state, error);
+                        },
+                        () -> {
+                            handler.onCompleted(state, null);
+                            finishSuccessfully(state);
+                        });
 
         return state.sink.asFlux().doOnCancel(() -> cancelRun(state));
     }
