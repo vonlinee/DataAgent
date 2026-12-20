@@ -25,6 +25,7 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
     private final ReActDataAgentService reactService;
     private final AgentService agentService;
     private final DatasourceService datasourceService;
+    private final EvaluationPlatformClient evaluationPlatformClient;
     public List<BirdDataset> datasets() { return mapper.datasets(); }
     public BirdDataset dataset(Long id) { return mapper.dataset(id); }
     public BirdDataset createDataset(BirdDataset d) { mapper.insertDataset(d); return d; }
@@ -82,6 +83,7 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
         }
         run.setSuccessCount(success); run.setPassedCount(passed); run.setFailedCount(failed); run.setStatus(failed == 0 ? "COMPLETED" : success + passed > 0 ? "PARTIAL_FAILED" : "FAILED"); mapper.finishRun(run);
         mapper.finishJob(job.getId(), run.getStatus());
+        evaluationPlatformClient.publishRun(run);
     }
     private Integer datasourceId(Long datasetId, String dbId) {
         BirdDatabaseBinding binding = mapper.binding(datasetId, dbId);
