@@ -71,7 +71,8 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
                         job.getTimeoutSeconds() == null ? 180 : job.getTimeoutSeconds()));
                 BirdSqlPredictionExtractor.ExtractionResult extraction = new BirdSqlPredictionExtractor().extract(answer);
                 caseRun.setPredictedSql(extraction.sql());
-                caseRun.setTraceSummary(com.alibaba.cloud.ai.dataagent.agent.EvaluationStreamEventHandler.takeSummary(request.getThreadId()));
+                java.util.List<String> traceLines = com.alibaba.cloud.ai.dataagent.agent.EvaluationStreamEventHandler.takeTrace(request.getThreadId());
+                caseRun.setTraceSummary(String.join(",", traceLines));
                 if (extraction.sql() == null) { caseRun.setStatus("FAILED"); caseRun.setErrorType("SQL_NOT_FOUND"); caseRun.setErrorMessage(extraction.error()); failed++; }
                 else {
                     BirdSqlEvaluator.Score score = new BirdSqlEvaluator().evaluate(datasourceService.getJdbcDatasource(datasourceId), extraction.sql(), item.getGoldSql());
@@ -81,6 +82,12 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
                 }
             } catch (Exception ex) { caseRun.setStatus("FAILED"); caseRun.setErrorType("RUN_ERROR"); caseRun.setErrorMessage(ex.getMessage()); failed++; }
             caseRun.setLatencyMs(java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)); mapper.insertCaseRun(caseRun);
+            if (caseRun.getId() != null) {
+                int sequence = 0;
+                for (String line : caseRun.getTraceSummary() == null ? java.util.List.<String>of() : java.util.List.of(caseRun.getTraceSummary().split(","))) {
+                    String[] parts = line.split("\\|", 2); BirdCaseTrace trace = new BirdCaseTrace(); trace.setCaseRunId(caseRun.getId()); trace.setSequence(sequence++); trace.setEventType(parts.length > 1 ? parts[1] : line); mapper.insertTrace(trace);
+                }
+            }
         }
         run.setSuccessCount(success); run.setPassedCount(passed); run.setFailedCount(failed); run.setStatus(failed == 0 ? "COMPLETED" : success + passed > 0 ? "PARTIAL_FAILED" : "FAILED"); mapper.finishRun(run);
         mapper.finishJob(job.getId(), run.getStatus());
@@ -96,4 +103,5 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
     }
     public List<BirdEvaluationRun> runs(Long id) { return mapper.runs(id); }
     public List<BirdCaseRun> caseRuns(Long id) { return mapper.caseRuns(id); }
+    public List<BirdCaseTrace> traces(Long id) { return mapper.traces(id); }
 }

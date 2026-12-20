@@ -22,4 +22,5 @@ public class BirdEvaluationController {
  @PostMapping("/jobs/{id}/start") public BirdEvaluationJob start(@PathVariable Long id){return service.startJob(id);}
  @GetMapping("/jobs/{id}/runs") public List<BirdEvaluationRun> runs(@PathVariable Long id){return service.runs(id);}
  @GetMapping("/runs/{id}/cases") public List<BirdCaseRun> caseRuns(@PathVariable Long id){return service.caseRuns(id);}
+ @GetMapping("/case-runs/{id}/trace") public List<BirdCaseTrace> traces(@PathVariable Long id){return service.traces(id);}
 }
