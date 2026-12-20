@@ -1,7 +1,7 @@
 package com.alibaba.cloud.ai.dataagent.evaluation.bird
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class BirdSqlPredictionExtractorTest {
     @Test
