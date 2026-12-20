@@ -15,6 +15,8 @@ public class BirdEvaluationController {
  @PostMapping("/datasets/import") public BirdDataset importDataset(@RequestParam String name,@RequestParam(required=false) String version,@RequestParam(required=false) String split,@RequestParam("file") MultipartFile file) throws IOException {return service.importDataset(name,version,split,file.getInputStream());}
  @GetMapping("/datasets/{id}/cases") public List<BirdCase> cases(@PathVariable Long id){return service.cases(id);}
  @PostMapping("/cases") public BirdCase addCase(@RequestBody BirdCase c){return service.addCase(c);}
+ @GetMapping("/datasets/{id}/bindings") public List<BirdDatabaseBinding> bindings(@PathVariable Long id){return service.bindings(id);}
+ @PutMapping("/datasets/{id}/bindings") public BirdDatabaseBinding bind(@PathVariable Long id,@RequestBody BirdDatabaseBinding b){b.setDatasetId(id);return service.bind(b);}
  @GetMapping("/jobs") public List<BirdEvaluationJob> jobs(){return service.jobs();}
  @PostMapping("/jobs") public BirdEvaluationJob createJob(@RequestBody BirdEvaluationJob j){return service.createJob(j);}
  @PostMapping("/jobs/{id}/start") public BirdEvaluationJob start(@PathVariable Long id){return service.startJob(id);}

@@ -8,6 +8,10 @@ import com.alibaba.cloud.ai.dataagent.entity.evaluation.*; import org.apache.iba
  @Select("SELECT * FROM bird_case WHERE id=#{id}") BirdCase caseById(@Param("id") Long id);
  @Update("UPDATE bird_dataset SET case_count=#{count},update_time=NOW() WHERE id=#{id}") int updateDatasetCount(@Param("id") Long id,@Param("count") Integer count);
  @Select("SELECT * FROM datasource WHERE id=#{id}") com.alibaba.cloud.ai.dataagent.entity.Datasource datasource(@Param("id") Integer id);
+ @Select("SELECT * FROM bird_database_binding WHERE dataset_id=#{datasetId} AND db_id=#{dbId}") BirdDatabaseBinding binding(@Param("datasetId") Long datasetId,@Param("dbId") String dbId);
+ @Insert("INSERT INTO bird_database_binding(dataset_id,db_id,datasource_id,read_only) VALUES(#{datasetId},#{dbId},#{datasourceId},#{readOnly})") int insertBinding(BirdDatabaseBinding b);
+ @Update("UPDATE bird_database_binding SET datasource_id=#{datasourceId},read_only=#{readOnly} WHERE dataset_id=#{datasetId} AND db_id=#{dbId}") int updateBinding(BirdDatabaseBinding b);
+ @Select("SELECT * FROM bird_database_binding WHERE dataset_id=#{id} ORDER BY db_id") List<BirdDatabaseBinding> bindings(@Param("id") Long datasetId);
  @Insert("INSERT INTO bird_case(dataset_id,case_index,db_id,question,evidence,gold_sql,difficulty,metadata_json,enabled,create_time) VALUES(#{datasetId},#{caseIndex},#{dbId},#{question},#{evidence},#{goldSql},#{difficulty},#{metadataJson},#{enabled},NOW())") @Options(useGeneratedKeys=true,keyProperty="id") int insertCase(BirdCase c);
  @Select("SELECT * FROM bird_evaluation_job ORDER BY create_time DESC") List<BirdEvaluationJob> jobs();
  @Select("SELECT * FROM bird_evaluation_job WHERE id=#{id}") BirdEvaluationJob job(@Param("id") Long id);

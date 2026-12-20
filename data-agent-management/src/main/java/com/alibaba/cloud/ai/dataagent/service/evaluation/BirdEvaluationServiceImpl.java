@@ -35,6 +35,13 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
     }
     public List<BirdCase> cases(Long id) { return mapper.cases(id); }
     public BirdCase addCase(BirdCase c) { mapper.insertCase(c); return c; }
+    public List<BirdDatabaseBinding> bindings(Long id) { return mapper.bindings(id); }
+    public BirdDatabaseBinding bind(BirdDatabaseBinding binding) {
+        if (mapper.datasource(binding.getDatasourceId()) == null) throw new IllegalArgumentException("Datasource not found");
+        BirdDatabaseBinding existing = mapper.binding(binding.getDatasetId(), binding.getDbId());
+        if (existing == null) mapper.insertBinding(binding); else mapper.updateBinding(binding);
+        return binding;
+    }
     public List<BirdEvaluationJob> jobs() { return mapper.jobs(); }
     public BirdEvaluationJob createJob(BirdEvaluationJob j) { mapper.insertJob(j); return j; }
     public BirdEvaluationJob startJob(Long id) {
@@ -54,7 +61,7 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
             BirdCaseRun caseRun = new BirdCaseRun(); caseRun.setRunId(run.getId()); caseRun.setCaseId(item.getId()); caseRun.setStatus("RUNNING");
             long started = System.nanoTime();
             try {
-                Integer datasourceId = datasourceId(item.getDbId());
+                Integer datasourceId = datasourceId(job.getDatasetId(), item.getDbId());
                 AgentRequest request = AgentRequest.builder().agentId(job.getAgentId().toString())
                         .conversationId("bird-eval-" + run.getId() + "-" + item.getId())
                         .threadId(java.util.UUID.randomUUID().toString()).datasourceId(datasourceId).thinking(false)
@@ -76,7 +83,9 @@ public class BirdEvaluationServiceImpl implements BirdEvaluationService {
         run.setSuccessCount(success); run.setPassedCount(passed); run.setFailedCount(failed); run.setStatus(failed == 0 ? "COMPLETED" : success + passed > 0 ? "PARTIAL_FAILED" : "FAILED"); mapper.finishRun(run);
         mapper.finishJob(job.getId(), run.getStatus());
     }
-    private Integer datasourceId(String dbId) {
+    private Integer datasourceId(Long datasetId, String dbId) {
+        BirdDatabaseBinding binding = mapper.binding(datasetId, dbId);
+        if (binding != null) return binding.getDatasourceId();
         List<com.alibaba.cloud.ai.dataagent.entity.Datasource> all = datasourceService.getAllDatasource();
         return all.stream().filter(d -> dbId.equalsIgnoreCase(d.getName()) || dbId.equalsIgnoreCase(d.getDatabaseName()))
                 .map(com.alibaba.cloud.ai.dataagent.entity.Datasource::getId).findFirst()
