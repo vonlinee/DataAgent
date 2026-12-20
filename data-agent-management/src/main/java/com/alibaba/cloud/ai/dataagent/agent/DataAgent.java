@@ -80,6 +80,8 @@ class DataAgent {
 
     private final ModelConfigDTO config;
 
+    private final AgentStreamEventHandlerFactory handlerFactory;
+
     private ReActAgent reActAgent;
 
     private Long configuredAgentId;
@@ -91,7 +93,12 @@ class DataAgent {
     private Boolean configuredThinking;
 
     public DataAgent(ModelConfigDTO configDTO) {
+        this(configDTO, new DefaultAgentStreamEventHandlerFactory());
+    }
+
+    DataAgent(ModelConfigDTO configDTO, AgentStreamEventHandlerFactory handlerFactory) {
         this.config = configDTO;
+        this.handlerFactory = handlerFactory;
     }
 
     private synchronized ReActAgent getAgent(ModelConfigDTO config, Agent agent, boolean thinking) {
@@ -245,6 +252,11 @@ class DataAgent {
 
     public Flux<ServerSentEvent<AgentStreamEvent>> streamSearch(
             AgentRequest agentRequest, Agent agent) {
+        return streamSearch(agentRequest, agent, AgentStreamEventHandlerFactory.ExecutionMode.CHAT);
+    }
+
+    public Flux<ServerSentEvent<AgentStreamEvent>> streamSearch(
+            AgentRequest agentRequest, Agent agent, AgentStreamEventHandlerFactory.ExecutionMode mode) {
         String agentId = agentRequest.getAgentId();
         String conversationId = agentRequest.getConversationId();
         String query = agentRequest.getQuery();
@@ -274,6 +286,9 @@ class DataAgent {
         }
         state.setContext(context);
         state.agent = currentAgent;
+        AgentStreamEventHandler handler = handlerFactory.create(mode);
+        state.eventHandler = handler;
+        handler.onStarted(state);
 
         // 上下文消息
         if (!runs.containsKey(runId)) {
@@ -284,9 +299,14 @@ class DataAgent {
         emitNode(state, ReActEventType.USER_MESSAGE, "User", "user-message", query);
 
         state.subscription = currentAgent.streamEvents(userMessage, context)
-                .subscribe(event -> handleEvent(state, event),
-                        error -> finishWithError(state, error),
-                        () -> finishSuccessfully(state));
+                .subscribe(event -> {
+                    handler.onEvent(state, event);
+                    if (event.getType() == AgentEventType.EXCEED_MAX_ITERS) {
+                        finishWithError(state, new IllegalStateException("ReAct 循环超过最大迭代次数"));
+                    }
+                },
+                        error -> { handler.onError(state, error); finishWithError(state, error); },
+                        () -> { handler.onCompleted(state, null); finishSuccessfully(state); });
 
         return state.sink.asFlux().doOnCancel(() -> cancelRun(state));
     }
@@ -318,6 +338,7 @@ class DataAgent {
         if (!runs.remove(state.threadId, state)) {
             return;
         }
+        if (state.eventHandler != null) state.eventHandler.onCancelled(state);
         try {
             if (state.agent != null) {
                 state.agent.interrupt(state.context);
@@ -329,51 +350,6 @@ class DataAgent {
             state.subscription.dispose();
         }
         state.sink.tryEmitComplete();
-    }
-
-    private void handleEvent(RunState state, AgentEvent event) {
-        AgentEventType type = event.getType();
-        if (type == AgentEventType.THINKING_BLOCK_DELTA) {
-            ThinkingBlockDeltaEvent thinking = (ThinkingBlockDeltaEvent) event;
-            emitNode(state, ReActEventType.THINKING, "Thinking", valueOrDefault(thinking.getBlockId(), "thinking"),
-                    thinking.getDelta());
-        } else if (type == AgentEventType.TOOL_CALL_START) {
-            ToolCallStartEvent tool = (ToolCallStartEvent) event;
-            String stepId = toolStepId(state, tool.getToolCallId(), tool.getReplyId(), "tool-call");
-            emitNode(state, ReActEventType.TOOL_CALL, "ToolCall", stepId,
-                    "正在调用工具：" + valueOrDefault(tool.getToolCallName(), "未知工具"));
-        } else if (type == AgentEventType.TOOL_CALL_DELTA) {
-            ToolCallDeltaEvent tool = (ToolCallDeltaEvent) event;
-            emitNode(state, ReActEventType.TOOL_CALL, "ToolCall",
-                    toolStepId(state, tool.getToolCallId(), tool.getReplyId(), "tool-call"), tool.getDelta(),
-                    TextType.JSON.name());
-        } else if (type == AgentEventType.TOOL_RESULT_START) {
-            ToolResultStartEvent tool = (ToolResultStartEvent) event;
-            emitNode(state, ReActEventType.TOOL_RESULT, "ToolResult",
-                    toolStepId(state, tool.getToolCallId(), tool.getReplyId(), "tool-result"),
-                    "工具返回结果");
-        } else if (type == AgentEventType.TOOL_RESULT_TEXT_DELTA) {
-            ToolResultTextDeltaEvent tool = (ToolResultTextDeltaEvent) event;
-            emitNode(state, ReActEventType.TOOL_RESULT, "ToolResult",
-                    toolStepId(state, tool.getToolCallId(), tool.getReplyId(), "tool-result"), tool.getDelta(),
-                    inferTextType(tool.getDelta()));
-        } else if (type == AgentEventType.TEXT_BLOCK_DELTA) {
-            TextBlockDeltaEvent text = (TextBlockDeltaEvent) event;
-            if (text.getDelta() != null) {
-                state.answer.append(text.getDelta());
-                emitNode(state, ReActEventType.ASSISTANT, "Assistant",
-                        valueOrDefault(text.getBlockId(), "assistant"), text.getDelta());
-            }
-        } else if (type == AgentEventType.AGENT_RESULT) {
-            AgentResultEvent result = (AgentResultEvent) event;
-            String answer = result.getResult() == null ? null : result.getResult().getTextContent();
-            if (answer != null && !answer.isBlank()) {
-                state.answer.setLength(0);
-                state.answer.append(answer);
-            }
-        } else if (type == AgentEventType.EXCEED_MAX_ITERS) {
-            finishWithError(state, new IllegalStateException("ReAct 循环超过最大迭代次数"));
-        }
     }
 
     private void emitNode(RunState state, ReActEventType eventType, String nodeName, String stepId, String text) {

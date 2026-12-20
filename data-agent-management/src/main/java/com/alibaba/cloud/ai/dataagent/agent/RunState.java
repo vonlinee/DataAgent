@@ -66,6 +66,23 @@ final class RunState {
     /** Subscription for the Agent event stream, disposed when the run is cancelled. */
     public Disposable subscription;
 
+    AgentStreamEventHandler eventHandler;
+
+    void emitNode(ReActEventType eventType, String nodeName, String stepId, String text) {
+        emitNode(eventType, nodeName, stepId, text, com.alibaba.cloud.ai.dataagent.enums.TextType.TEXT.name());
+    }
+
+    void emitNode(ReActEventType eventType, String nodeName, String stepId, String text, String textType) {
+        if (text == null || text.isEmpty()) return;
+        AgentStreamEvent payload = new AgentStreamEvent(agentId, threadId, eventType, stepId, 1,
+                nodeName, textType, text, false, false);
+        sink.tryEmitNext(ServerSentEvent.<AgentStreamEvent>builder().data(payload).build());
+    }
+
+    String toolStepId(String toolCallId, String replyId, String fallback) {
+        return fallback + ":" + resolveToolCorrelationId(toolCallId, replyId, fallback);
+    }
+
     public RunState(String agentId, String conversationId, String threadId) {
         this.agentId = agentId;
         this.conversationId = conversationId;
