@@ -1,0 +1,41 @@
+{
+  "nodes": [
+    { "id": "__START__", "type": "__START__", "label": "开始", "x": 0, "y": 0, "config": {} },
+    { "id": "intent_recognition", "type": "intent_recognition", "label": "意图识别", "x": 80, "y": 180, "config": {} },
+    { "id": "evidence_recall", "type": "evidence_recall", "label": "证据召回", "x": 320, "y": 80, "config": {} },
+    { "id": "query_enhance", "type": "query_enhance", "label": "问题增强", "x": 320, "y": 260, "config": {} },
+    { "id": "schema_recall", "type": "schema_recall", "label": "Schema召回", "x": 560, "y": 80, "config": {} },
+    { "id": "table_relation", "type": "table_relation", "label": "表关系分析", "x": 800, "y": 80, "config": {} },
+    { "id": "feasibility_assessment", "type": "feasibility_assessment", "label": "可行性评估", "x": 1040, "y": 80, "config": {} },
+    { "id": "planner", "type": "planner", "label": "规划器", "x": 1280, "y": 180, "config": {} },
+    { "id": "plan_executor", "type": "plan_executor", "label": "计划执行", "x": 1520, "y": 180, "config": {} },
+    { "id": "python_generate", "type": "python_generate", "label": "Python生成", "x": 1760, "y": 320, "config": {} },
+    { "id": "python_execute", "type": "python_execute", "label": "Python执行", "x": 2000, "y": 320, "config": {} },
+    { "id": "python_analyze", "type": "python_analyze", "label": "Python分析", "x": 2240, "y": 320, "config": {} },
+    { "id": "human_feedback", "type": "human_feedback", "label": "人工反馈", "x": 1760, "y": 180, "config": {} },
+    { "id": "report_generator", "type": "report_generator", "label": "报告生成", "x": 2000, "y": 480, "config": {} },
+    { "id": "sql_generate", "type": "sql_generate", "label": "SQL生成", "x": 1760, "y": 80, "config": {} },
+    { "id": "semantic_consistency", "type": "semantic_consistency", "label": "语义一致性", "x": 2000, "y": 80, "config": {} },
+    { "id": "sql_execute", "type": "sql_execute", "label": "SQL执行", "x": 2240, "y": 80, "config": {} }
+  ],
+  "edges": [
+    { "id": "edge-__START__", "source": "__START__", "target": "intent_recognition", "type": "default" },
+    { "id": "edge-intent-evidence", "source": "intent_recognition", "target": "evidence_recall", "type": "default" },
+    { "id": "edge-intent-query", "source": "intent_recognition", "target": "query_enhance", "type": "default" },
+    { "id": "edge-evidence-schema", "source": "evidence_recall", "target": "schema_recall", "type": "default" },
+    { "id": "edge-schema-relation", "source": "schema_recall", "target": "table_relation", "type": "default" },
+    { "id": "edge-relation-feasibility", "source": "table_relation", "target": "feasibility_assessment", "type": "default" },
+    { "id": "edge-query-planner", "source": "query_enhance", "target": "planner", "type": "default" },
+    { "id": "edge-feasibility-planner", "source": "feasibility_assessment", "target": "planner", "type": "default" },
+    { "id": "edge-planner-executor", "source": "planner", "target": "plan_executor", "type": "default" },
+    { "id": "edge-executor-feedback", "source": "plan_executor", "target": "human_feedback", "type": "default" },
+    { "id": "edge-feedback-sql", "source": "human_feedback", "target": "sql_generate", "type": "default" },
+    { "id": "edge-sql-consistency", "source": "sql_generate", "target": "semantic_consistency", "type": "default" },
+    { "id": "edge-consistency-sql-execute", "source": "semantic_consistency", "target": "sql_execute", "type": "default" },
+    { "id": "edge-feedback-python", "source": "human_feedback", "target": "python_generate", "type": "default" },
+    { "id": "edge-python-generate-execute", "source": "python_generate", "target": "python_execute", "type": "default" },
+    { "id": "edge-python-execute-analyze", "source": "python_execute", "target": "python_analyze", "type": "default" },
+    { "id": "edge-python-analyze-report", "source": "python_analyze", "target": "report_generator", "type": "default" },
+    { "id": "edge-sql-execute-report", "source": "sql_execute", "target": "report_generator", "type": "default" }
+  ]
+}

@@ -17,9 +17,15 @@
 <template>
   <div>
     <h1>Agent Dashboard</h1>
+    <v-btn color="primary" :to="`/workflow/${route.params.id}`">打开可视化工作流</v-btn>
   </div>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+</script>
 
 <style scoped></style>
+

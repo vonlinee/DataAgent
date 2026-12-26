@@ -66,14 +66,15 @@ public interface AgentMapper {
 	List<Agent> findByConditions(@Param("status") String status, @Param("keyword") String keyword);
 
 	@Insert("""
-			INSERT INTO agent (name, description, avatar, agent_type, max_loop_count, status, api_key, api_key_enabled, prompt, category, admin_id, tags, create_time, update_time)
-			VALUES (#{name}, #{description}, #{avatar}, #{agentType}, #{maxLoopCount}, #{status}, #{apiKey}, #{apiKeyEnabled}, #{prompt}, #{category}, #{adminId}, #{tags}, #{createTime}, #{updateTime})
+			INSERT INTO agent (name, description, avatar, agent_type, max_loop_count, status, api_key, api_key_enabled, prompt, workflow_definition, category, admin_id, tags, create_time, update_time)
+			VALUES (#{name}, #{description}, #{avatar}, #{agentType}, #{maxLoopCount}, #{status}, #{apiKey}, #{apiKeyEnabled}, #{prompt}, #{workflowDefinition}, #{category}, #{adminId}, #{tags}, #{createTime}, #{updateTime})
 			""")
 	@Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
 	int insert(Agent agent);
 
 	@Update("""
-			<script>
+			
+            <script>
 			          UPDATE agent
 			          <trim prefix="SET" suffixOverrides=",">
 			            <if test='name != null'>name = #{name},</if>
@@ -85,6 +86,7 @@ public interface AgentMapper {
 			            <if test='apiKey != null'>api_key = #{apiKey},</if>
 			            <if test='apiKeyEnabled != null'>api_key_enabled = #{apiKeyEnabled},</if>
 			            <if test='prompt != null'>prompt = #{prompt},</if>
+		            	<if test='workflowDefinition != null'>workflow_definition = #{workflowDefinition},</if>
 			            <if test='category != null'>category = #{category},</if>
 			            <if test='adminId != null'>admin_id = #{adminId},</if>
 			            <if test='tags != null'>tags = #{tags},</if>

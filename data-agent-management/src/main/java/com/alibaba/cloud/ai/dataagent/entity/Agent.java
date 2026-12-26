@@ -63,6 +63,9 @@ public class Agent {
 
 	private String prompt; // Custom Prompt configuration
 
+	/** JSON document produced by the visual workflow editor. */
+	private String workflowDefinition;
+
 	private String category; // Category
 
 	private Long adminId; // Admin ID

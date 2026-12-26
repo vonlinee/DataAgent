@@ -188,6 +188,17 @@
 				<template #item.actions="{ item }">
 					<div class="d-flex ga-1">
 						<v-btn
+							v-if="item.agentType === 'workflow'"
+							icon="mdi-vector-polyline"
+							variant="text"
+							size="small"
+							color="deep-purple-darken-1"
+							@click="openWorkflowEditor(item)"
+						>
+							<v-icon size="20" />
+							<v-tooltip activator="parent" location="top">工作流配置</v-tooltip>
+						</v-btn>
+						<v-btn
 							icon="mdi-database-cog-outline"
 							variant="text"
 							size="small"
@@ -513,7 +524,7 @@ const headers = [
 	{ title: '实现方式', key: 'agentType', width: '150px', sortable: false },
 	{ title: '状态', key: 'status', width: '100px', sortable: false },
 	{ title: '创建时间', key: 'createTime', width: '170px', sortable: false },
-	{ title: '操作', key: 'actions', width: '200px', sortable: false, align: 'center' as const },
+	{ title: '操作', key: 'actions', width: '240px', sortable: false, align: 'center' as const },
 ];
 
 const statusOptions = [
@@ -526,6 +537,10 @@ const agentTypeOptions = [
 	{ label: 'Workflow（工作流）', value: 'workflow' },
 	{ label: 'Agentic（自主智能体）', value: 'agentic' },
 ];
+
+const openWorkflowEditor = (agent: Agent) => {
+	if (agent.id) router.push(`/workflow/${agent.id}`);
+};
 
 const publishedCount = computed(() => agents.value.filter(a => a.status === 'published').length);
 const draftCount = computed(() => agents.value.filter(a => a.status === 'draft').length);
@@ -709,3 +724,5 @@ onMounted(() => { loadAgents(); });
 	border-color: #e2e8f0;
 }
 </style>
+
+

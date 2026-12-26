@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS agent (
     api_key VARCHAR(255) DEFAULT NULL COMMENT '访问 API Key，格式 sk-xxx',
     api_key_enabled TINYINT DEFAULT 0 COMMENT 'API Key 是否启用：0-禁用，1-启用',
     prompt TEXT COMMENT '自定义Prompt配置',
+    workflow_definition TEXT COMMENT '可视化工作流定义JSON',
     category VARCHAR(100) COMMENT '分类',
     admin_id BIGINT COMMENT '管理员ID',
     tags TEXT COMMENT '标签，逗号分隔',

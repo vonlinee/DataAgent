@@ -70,3 +70,6 @@ spring-ai-alibaba-1.1.0.0/
 
 # tmp files when editing excel
 ~$*.xlsx
+
+# DSH sandbox ACL recovery artifacts
+.dsh-acl-recovery/

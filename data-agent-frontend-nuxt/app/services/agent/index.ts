@@ -20,6 +20,7 @@
 
 import axios from 'axios';
 import type { ApiResponse } from '../common';
+import type { WorkflowGraphGraph } from '~/pages/workflow/workflow-graph';
 
 /**
  * @description 智能体实体定义
@@ -57,6 +58,8 @@ export interface Agent {
 	updateTime?: Date;
 	/** 是否启用人工审核 (0 或 1) */
 	humanReviewEnabled?: number | boolean;
+	/** Serialized visual workflow graph */
+	workflowDefinition?: string;
 }
 
 export type AgentType = 'workflow' | 'agentic';
@@ -82,6 +85,66 @@ export type AgentApiKeyApiResult = ApiResponse<AgentApiKeyResponse>;
  * @description 智能体业务逻辑处理类
  */
 class AgentService {
+	/**
+	 * @description 获取默认的流程图
+	 * @returns {Promise<WorkflowGraphGraph>} 默认的流程图
+	 */
+	async getDefaultWorkflowGraph(): Promise<WorkflowGraphGraph> {
+		const response = await axios.get<WorkflowGraphGraph>(
+			'/api/workflow-graph/default',
+		);
+		return response.data;
+	}
+	/**
+	 * @description 获取流程图
+	 * @param {number} id - 流程图 ID
+	 * @returns {Promise<WorkflowGraphGraph>} 流程图
+	 */
+	async getWorkflowGraph(id: number): Promise<WorkflowGraphGraph> {
+		const response = await axios.get<WorkflowGraphGraph>(
+			`/api/workflow-graph/${id}`,
+		);
+		return response.data;
+	}
+
+	/**
+	 * @description 保存流程图
+	 * @param {number} id - 流程图 ID
+	 * @param {WorkflowGraphGraph} graph - 流程图数据
+	 * @returns {Promise<void>}
+	 */
+	async saveWorkflowGraph(
+		id: number,
+		graph: WorkflowGraphGraph,
+	): Promise<void> {
+		await axios.put(`/api/workflow-graph/${id}`, graph);
+	}
+	/**
+	 * @description 获取智能体的流程定义
+	 * @param {number} id - 智能体 ID
+	 * @returns {Promise<string | null>} 流程定义 JSON 字符串，不存在返回 null
+	 */
+	async getWorkflow(id: number): Promise<string | null> {
+		const response = await axios.get<string>(`${API_BASE_URL}/${id}/workflow`);
+		return response.data || null;
+	}
+	/**
+	 * @description 保存智能体的流程定义
+	 * @param {number} id - 智能体 ID
+	 * @param {string} definition - 流程定义 JSON 字符串
+	 * @returns {Promise<Agent | null>} 更新后的智能体详情，不存在返回 null
+	 */
+	async saveWorkflow(id: number, definition: string): Promise<Agent | null> {
+		const response = await axios.put<Agent>(
+			`${API_BASE_URL}/${id}/workflow`,
+			definition,
+			{
+				headers: { 'Content-Type': 'application/json' },
+			},
+		);
+		return response.data;
+	}
+
 	/**
 	 * @description 获取智能体列表
 	 * @param {string} [status] - 状态筛选

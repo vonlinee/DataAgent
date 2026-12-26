@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.alibaba.cloud.ai.dataagent.mapper.WorkflowGraphMapper">
+    <select id="findNodes" resultType="java.util.Map">
+        SELECT node_id AS id,
+        node_type AS type,
+        node_name AS label,
+        position_x AS x,
+        position_y AS y,
+        config_json AS config
+        FROM agent_workflow_node
+        WHERE agent_id = #{agentId}
+        ORDER BY sort_order, id
+    </select>
+
+    <insert id="insertEdge">
+        INSERT INTO agent_workflow_edge(agent_id,edge_id,source_node_id,target_node_id,edge_type,condition_expression)
+        VALUES (#{agentId},#{edgeId},#{source},#{target},#{edgeType},#{condition})
+    </insert>
+
+    <insert id="insertNode">
+        INSERT INTO
+        agent_workflow_node(agent_id,node_id,node_type,node_name,position_x,position_y,config_json,sort_order) VALUES
+        (#{agentId},#{nodeId},#{nodeType},#{nodeName},#{x},#{y},#{config},#{sortOrder})
+    </insert>
+
+    <delete id="deleteNodes">
+        DELETE FROM agent_workflow_node WHERE agent_id = #{agentId}
+    </delete>
+
+    <delete id="deleteEdges">
+        DELETE FROM agent_workflow_edge WHERE agent_id = #{agentId}
+    </delete>
+
+    <select id="findEdges" resultType="java.util.Map">
+        SELECT edge_id AS id, source_node_id AS source,
+        target_node_id AS target,
+        edge_type AS type,
+        condition_expression AS `condition`
+        FROM agent_workflow_edge
+        WHERE agent_id = #{agentId} ORDER BY id
+    </select>
+</mapper>
