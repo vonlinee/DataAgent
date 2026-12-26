@@ -48,7 +48,7 @@ public class PythonDependencyMetadataParser {
 
 		TomlParseResult result = Toml.parse(metadata);
 		if (result.hasErrors()) {
-			throw new IllegalArgumentException("Invalid PEP 723 dependency metadata: " + result.errors().get(0));
+			throw new IllegalArgumentException("Invalid PEP 723 dependency metadata: " + result.errors().getFirst());
 		}
 		if (!SUPPORTED_KEYS.containsAll(result.keySet())) {
 			throw new IllegalArgumentException("PEP 723 metadata contains unsupported fields");

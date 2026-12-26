@@ -264,7 +264,7 @@ public class GraphServiceImpl implements GraphService {
 			synchronized (context) {
 				if (context.isCleaned()) {
 					// 如果已经清理，立即释放刚创建的 Disposable
-					if (disposable != null && !disposable.isDisposed()) {
+					if (!disposable.isDisposed()) {
 						disposable.dispose();
 					}
 				}
@@ -373,12 +373,12 @@ public class GraphServiceImpl implements GraphService {
 				.filter(StringUtils::hasText)
 				.ifPresent(context::setFinalAnswer);
 		}
-		if (output instanceof StreamingOutput streamingOutput) {
+		if (output instanceof StreamingOutput<?> streamingOutput) {
 			handleStreamNodeOutput(request, streamingOutput);
 		}
 	}
 
-	private void handleStreamNodeOutput(GraphRequest request, StreamingOutput output) {
+	private <T> void handleStreamNodeOutput(GraphRequest request, StreamingOutput<T> output) {
 		String threadId = request.getThreadId();
 		StreamContext context = streamContextMap.get(threadId);
 		// 检查是否已经停止处理

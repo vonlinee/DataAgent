@@ -169,8 +169,8 @@ public class Nl2SqlServiceImpl implements Nl2SqlService {
 					String jsonContent = MarkdownParserUtil.extractText(content);
 					List<String> tableList;
 					try {
-						tableList = jsonParseUtil.tryConvertToObject(jsonContent, new TypeReference<List<String>>() {
-						});
+						tableList = jsonParseUtil.tryConvertToObject(jsonContent, new TypeReference<>() {
+                        });
 					}
 					catch (Exception e) {
 						// Some scenarios may prompt exceptions, such as:

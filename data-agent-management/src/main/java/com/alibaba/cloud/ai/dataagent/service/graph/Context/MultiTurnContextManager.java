@@ -142,7 +142,7 @@ public class MultiTurnContextManager {
 		String context = messages.stream()
 			.filter(message -> message.getMessageType() == MessageType.USER
 					|| message.getMessageType() == MessageType.ASSISTANT)
-			.map(message -> formatMessage(message))
+			.map(this::formatMessage)
 			.collect(Collectors.joining("\n"));
 		return StringUtils.defaultIfBlank(context, "(无)");
 	}
