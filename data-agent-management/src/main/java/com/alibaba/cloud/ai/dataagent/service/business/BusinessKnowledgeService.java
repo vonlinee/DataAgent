@@ -15,8 +15,8 @@
  */
 package com.alibaba.cloud.ai.dataagent.service.business;
 
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.CreateBusinessKnowledgeDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.UpdateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.CreateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.UpdateBusinessKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.vo.BusinessKnowledgeVO;
 
 import java.io.File;

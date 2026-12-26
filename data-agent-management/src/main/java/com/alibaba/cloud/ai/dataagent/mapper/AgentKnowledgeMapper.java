@@ -15,7 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.mapper;
 
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.AgentKnowledgeQueryDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.AgentKnowledgeQueryDTO;
 import com.alibaba.cloud.ai.dataagent.entity.AgentKnowledge;
 import org.apache.ibatis.annotations.*;
 

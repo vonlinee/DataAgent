@@ -15,8 +15,8 @@
  */
 package com.alibaba.cloud.ai.dataagent.controller;
 
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.CreateBusinessKnowledgeDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.UpdateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.CreateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.UpdateBusinessKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.service.business.BusinessKnowledgeService;
 import com.alibaba.cloud.ai.dataagent.vo.ApiResponse;
 import com.alibaba.cloud.ai.dataagent.vo.BusinessKnowledgeVO;
@@ -159,7 +159,7 @@ class BusinessKnowledgeControllerTest {
 	}
 
 	@Test
-	void refreshVectorStore_emptyAgentId_returnsError() throws Exception {
+	void refreshVectorStore_emptyAgentId_returnsError() {
 		ApiResponse<Boolean> result = controller.refreshAllKnowledgeToVectorStore("");
 
 		assertFalse(result.isSuccess());

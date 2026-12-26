@@ -15,10 +15,10 @@
  */
 package com.alibaba.cloud.ai.dataagent.service.knowledge;
 
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.UpdateKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.vo.PageResult;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.AgentKnowledgeQueryDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.CreateKnowledgeDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.UpdateKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.AgentKnowledgeQueryDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.CreateKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.vo.AgentKnowledgeVO;
 
 public interface AgentKnowledgeService {

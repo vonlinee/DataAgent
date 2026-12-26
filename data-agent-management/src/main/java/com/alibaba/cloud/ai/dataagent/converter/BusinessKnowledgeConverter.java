@@ -15,7 +15,7 @@
  */
 package com.alibaba.cloud.ai.dataagent.converter;
 
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.CreateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.CreateBusinessKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.entity.BusinessKnowledge;
 import com.alibaba.cloud.ai.dataagent.enums.EmbeddingStatus;
 import com.alibaba.cloud.ai.dataagent.util.StringUtils;
@@ -65,7 +65,7 @@ public class BusinessKnowledgeConverter {
 			.synonyms(dto.getSynonyms())
 			.sqlFragment(dto.getSqlFragment())
 			.agentId(dto.getAgentId())
-			.isRecall(dto.getIsRecall() ? 1 : 0)
+			.isRecall(Boolean.TRUE.equals(dto.isRecall()) ? 1 : 0)
 			.isDeleted(0)
 			.embeddingStatus(EmbeddingStatus.PROCESSING)
 			.build();

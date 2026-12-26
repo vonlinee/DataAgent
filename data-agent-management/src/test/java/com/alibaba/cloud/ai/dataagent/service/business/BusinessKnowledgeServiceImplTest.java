@@ -16,8 +16,8 @@
 package com.alibaba.cloud.ai.dataagent.service.business;
 
 import com.alibaba.cloud.ai.dataagent.converter.BusinessKnowledgeConverter;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.CreateBusinessKnowledgeDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.businessknowledge.UpdateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.CreateBusinessKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.UpdateBusinessKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.entity.BusinessKnowledge;
 import com.alibaba.cloud.ai.dataagent.enums.EmbeddingStatus;
 import com.alibaba.cloud.ai.dataagent.mapper.BusinessKnowledgeMapper;
@@ -79,7 +79,7 @@ class BusinessKnowledgeServiceImplTest {
 
 		List<BusinessKnowledgeVO> result = service.getKnowledge(100L);
 		assertEquals(1, result.size());
-		assertEquals("Revenue", result.get(0).getBusinessTerm());
+		assertEquals("Revenue", result.getFirst().getBusinessTerm());
 	}
 
 	@Test

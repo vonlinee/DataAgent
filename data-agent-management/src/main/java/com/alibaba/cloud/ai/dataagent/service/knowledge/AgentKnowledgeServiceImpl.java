@@ -15,13 +15,13 @@
  */
 package com.alibaba.cloud.ai.dataagent.service.knowledge;
 
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.UpdateKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.enums.EmbeddingStatus;
 import com.alibaba.cloud.ai.dataagent.enums.KnowledgeType;
 import com.alibaba.cloud.ai.dataagent.converter.AgentKnowledgeConverter;
 import com.alibaba.cloud.ai.dataagent.vo.PageResult;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.AgentKnowledgeQueryDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.CreateKnowledgeDTO;
-import com.alibaba.cloud.ai.dataagent.dto.knowledge.agentknowledge.UpdateKnowledgeDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.AgentKnowledgeQueryDTO;
+import com.alibaba.cloud.ai.dataagent.dto.knowledge.CreateKnowledgeDTO;
 import com.alibaba.cloud.ai.dataagent.entity.AgentKnowledge;
 import com.alibaba.cloud.ai.dataagent.event.AgentKnowledgeDeletionEvent;
 import com.alibaba.cloud.ai.dataagent.event.AgentKnowledgeEmbeddingEvent;
@@ -37,6 +37,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -65,7 +66,7 @@ public class AgentKnowledgeServiceImpl implements AgentKnowledgeService {
 		String storagePath = null;
 		checkCreateKnowledgeDto(createKnowledgeDto);
 
-		if (createKnowledgeDto.getType().equals(KnowledgeType.DOCUMENT.getCode())) {
+		if (Objects.equals(createKnowledgeDto.getType(), KnowledgeType.DOCUMENT.getCode())) {
 			// 将文件保存到磁盘
 			try {
 				storagePath = fileStorageService.storeFile(createKnowledgeDto.getFile(), AGENT_KNOWLEDGE_FILE_PATH);
@@ -94,12 +95,12 @@ public class AgentKnowledgeServiceImpl implements AgentKnowledgeService {
 	}
 
 	private static void checkCreateKnowledgeDto(CreateKnowledgeDTO createKnowledgeDto) {
-		if (createKnowledgeDto.getType().equals(KnowledgeType.DOCUMENT.getCode())
+		if (Objects.equals(createKnowledgeDto.getType(), KnowledgeType.DOCUMENT.getCode())
 				&& createKnowledgeDto.getFile() == null) {
 			throw new RuntimeException("File is required for document type.");
 		}
-		if (createKnowledgeDto.getType().equals(KnowledgeType.QA.getCode())
-				|| createKnowledgeDto.getType().equals(KnowledgeType.FAQ.getCode())) {
+		if (Objects.equals(createKnowledgeDto.getType(), KnowledgeType.QA.getCode())
+				|| Objects.equals(createKnowledgeDto.getType(), KnowledgeType.FAQ.getCode())) {
 
 			if (!StringUtils.hasText(createKnowledgeDto.getQuestion())) {
 				throw new RuntimeException("Question is required for QA or FAQ type.");
