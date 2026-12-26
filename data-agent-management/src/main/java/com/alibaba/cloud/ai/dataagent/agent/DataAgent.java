@@ -36,6 +36,8 @@ import io.agentscope.core.model.transport.ProxyConfig;
 import io.agentscope.core.skill.AgentSkill;
 import io.agentscope.core.skill.SkillBox;
 import io.agentscope.core.skill.repository.ClasspathSkillRepository;
+import io.agentscope.core.state.AgentStateStore;
+import io.agentscope.core.state.JsonFileAgentStateStore;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.extensions.model.dashscope.DashScopeChatModel;
 import io.agentscope.extensions.model.dashscope.formatter.DashScopeChatFormatter;
@@ -47,6 +49,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -160,6 +164,10 @@ class DataAgent {
                 .maxAttempts(1)
                 .build();
 
+        Path path = Paths.get(System.getProperty("user.home"),
+                ".dataAgent", "state", String.valueOf(agent.getId()));
+        AgentStateStore stateStore = new JsonFileAgentStateStore(path);
+
         Model model = buildModel(config, thinking);
         return ReActAgent.builder()
                 .name(agent.getName())
@@ -171,6 +179,7 @@ class DataAgent {
                 .maxIters(resolveMaxLoopCount(agent))
                 .modelExecutionConfig(modelExecConfig)
                 .toolExecutionConfig(toolExecConfig)
+                .stateStore(stateStore)
                 .build();
     }
 
