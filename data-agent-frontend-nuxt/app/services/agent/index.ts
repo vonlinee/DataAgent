@@ -20,7 +20,7 @@
 
 import axios from 'axios';
 import type { ApiResponse } from '../common';
-import type { WorkflowGraphGraph } from '~/pages/workflow/workflow-graph';
+import type { WorkflowGraphGraph } from '~/pages/workflow/-workflow-graph';
 
 /**
  * @description 智能体实体定义
@@ -64,6 +64,12 @@ export interface Agent {
 
 export type AgentType = 'workflow' | 'agentic';
 
+export interface WorkflowNodeOption {
+	type: string;
+	label: string;
+	description: string;
+}
+
 const API_BASE_URL = '/api/agent';
 
 /**
@@ -92,6 +98,13 @@ class AgentService {
 	async getDefaultWorkflowGraph(): Promise<WorkflowGraphGraph> {
 		const response = await axios.get<WorkflowGraphGraph>(
 			'/api/workflow-graph/default',
+		);
+		return response.data;
+	}
+
+	async listWorkflowNodes(): Promise<WorkflowNodeOption[]> {
+		const response = await axios.get<WorkflowNodeOption[]>(
+			'/api/workflow-nodes',
 		);
 		return response.data;
 	}
@@ -124,8 +137,10 @@ class AgentService {
 	 * @param {number} id - 智能体 ID
 	 * @returns {Promise<string | null>} 流程定义 JSON 字符串，不存在返回 null
 	 */
-	async getWorkflow(id: number): Promise<string | null> {
-		const response = await axios.get<string>(`${API_BASE_URL}/${id}/workflow`);
+	async getWorkflow(id: number): Promise<string | Record<string, unknown> | null> {
+		const response = await axios.get<string | Record<string, unknown>>(
+			`${API_BASE_URL}/${id}/workflow`,
+		);
 		return response.data || null;
 	}
 	/**

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { workflowNodeConfigComponent } from './node-config';
+
 const props = defineProps<{ node: Record<string, any> | null }>();
 const emit = defineEmits<{
 	update: [config: Record<string, any>];
@@ -30,16 +32,10 @@ const emit = defineEmits<{
 				density="compact"
 				@update:model-value="emit('update', { label: $event })"
 			/>
-			<v-textarea
-				:model-value="props.node.config?.prompt || ''"
-				label="节点配置"
-				variant="outlined"
-				rows="8"
-				@update:model-value="
-					emit('update', {
-						config: { ...props.node?.config, prompt: $event },
-					})
-				"
+			<component
+				:is="workflowNodeConfigComponent(props.node.kind || props.node.type || '')"
+				:config="props.node.config || {}"
+				@update:config="emit('update', { config: $event })"
 			/>
 		</div>
 		<p v-else>点击画布节点查看详情和配置</p>

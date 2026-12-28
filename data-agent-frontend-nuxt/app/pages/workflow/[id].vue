@@ -16,6 +16,7 @@
 				<button class="btn" @click="triggerImport">导入JSON</button>
 			</div>
 			<div class="toolbar-right">
+				<span class="edge-hint">选中连线后拖动线段调整折点</span>
 				<span class="status">{{ nodeCount }} 节点 · {{ edgeCount }} 连线</span>
 			</div>
 		</div>
@@ -133,56 +134,11 @@
 
 						<!-- 自定义业务数据区 -->
 						<div class="section-title">节点数据</div>
-						<template
-							v-if="
-								selectedCellData.type !== 'start' &&
-								selectedCellData.type !== 'end'
-							"
-						>
-							<div class="form-group">
-								<label>提示词 (Prompt)</label>
-								<textarea
-									v-model="selectedCellData.prompt"
-									class="form-textarea"
-									placeholder="输入提示词..."
-									rows="3"
-									@input="onDataChange"
-								></textarea>
-							</div>
-							<div class="form-group">
-								<label>温度 (Temperature)</label>
-								<input
-									v-model.number="selectedCellData.temperature"
-									type="number"
-									step="0.1"
-									min="0"
-									max="2"
-									class="form-input"
-									@input="onDataChange"
-								/>
-							</div>
-							<div class="form-group">
-								<label>模型</label>
-								<select
-									v-model="selectedCellData.model"
-									class="form-select"
-									@change="onDataChange"
-								>
-									<option value="gpt-4">GPT-4</option>
-									<option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
-									<option value="claude-3-opus">Claude 3 Opus</option>
-									<option value="claude-3-sonnet">Claude 3 Sonnet</option>
-									<option value="custom">自定义</option>
-								</select>
-							</div>
-						</template>
-						<div v-else class="form-hint">
-							{{
-								selectedCellData.type === 'start'
-									? '开始节点无需配置业务数据'
-									: '结束节点无需配置业务数据'
-							}}
-						</div>
+						<component
+							:is="workflowNodeConfigComponent(selectedCellData.type)"
+							:config="selectedCellData.config"
+							@update:config="onConfigChange"
+						/>
 
 						<!-- 操作按钮 -->
 						<div class="drawer-actions">
@@ -213,21 +169,15 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
+import { workflowNodeConfigComponent } from '~/components/workflow/node-config';
+import agentService from '~/services/agent';
 import {
-	ref,
-	reactive,
-	onMounted,
-	onBeforeUnmount,
-	shallowRef,
-	nextTick,
-} from 'vue';
-import {
-	Graph,
-	Dnd,
-	Export,
-	Keyboard,
-	History,
 	Clipboard,
+	Export,
+	Graph,
+	History,
+	Keyboard,
 	MiniMap,
 	Scroller,
 	Selection,
@@ -246,6 +196,9 @@ const fileInputRef = ref(null);
 
 const graphInstance = shallowRef(null);
 let stencilInstance = null;
+const agentId = Number(useRoute().params.id);
+let saveTimer = null;
+let isLoadingWorkflow = false;
 
 const canUndo = ref(false);
 const canRedo = ref(false);
@@ -278,21 +231,28 @@ const typeMap = {
 	loop: '循环节点',
 	parallel: '并行节点',
 	wait: '等待节点',
+	intent_recognition: '意图识别',
+	evidence_recall: '证据召回',
+	query_enhance: '问题增强',
+	schema_recall: 'Schema 召回',
+	table_relation: '表关系分析',
+	feasibility_assessment: '可行性评估',
+	planner: '计划生成',
+	plan_executor: '计划执行',
+	python_generate: 'Python 生成',
+	python_execute: 'Python 执行',
+	python_analyze: 'Python 分析',
+	report_generator: '报告生成',
+	semantic_consistency: '语义一致性校验',
+	sql_generate: 'SQL 生成',
+	sql_execute: 'SQL 执行',
+	human_feedback: '人工审核',
 };
 function typeDisplayName(type) {
 	return typeMap[type] || type || '未知';
 }
 
 // 默认业务数据模板
-function defaultNodeData(type) {
-	if (type === 'start' || type === 'end') return {};
-	return {
-		prompt: '',
-		temperature: 0.7,
-		model: 'gpt-4',
-	};
-}
-
 // ========================================
 // 端口配置工厂
 // ========================================
@@ -349,7 +309,7 @@ function makeNodeConfig(label, fill, stroke, type) {
 			body: { fill, stroke, strokeWidth: 1, rx: 8, ry: 8 },
 			label: { fontSize: 13, fill: '#333' },
 		},
-		data: { type, ...defaultNodeData(type) },
+		data: { type, config: {} },
 		ports: {
 			...makePortGroups(stroke),
 			items: makePortItems(),
@@ -379,6 +339,8 @@ function initGraph() {
 		container: graphContainerRef.value,
 		background: { color: '#F2F7FA' },
 		grid: { visible: true, size: 10, type: 'dot' },
+		autoResize: true,
+		async: false,
 		mousewheel: {
 			enabled: true,
 			zoomAtMousePosition: true,
@@ -392,7 +354,14 @@ function initGraph() {
 		connecting: {
 			allowBlank: false,
 			allowLoop: false,
-			router: 'orth',
+			router: {
+				name: 'manhattan',
+				args: {
+					padding: 20,
+					startDirections: ['right'],
+					endDirections: ['left'],
+				},
+			},
 			connector: 'rounded',
 			createEdge() {
 				return this.createEdge({
@@ -423,14 +392,24 @@ function initGraph() {
 	graph.use(
 		new Selection({
 			enabled: true,
+			// 是否启用 rubberband 选择
 			rubberband: true,
-			showNodeSelectionBox: true,
+			// 是否显示节点选择框
+			showNodeSelectionBox: false,
+			// 是否允许多选
 			multiple: true,
+			// 多选修饰键
 			modifiers: ['ctrl', 'meta'],
 		}),
 	);
+	// Snapline 插件可以使节点在拖动过程中显示与其他节点的对齐线
 	graph.use(
-		new Snapline({ enabled: true, tolerance: 10, sharp: true, resizing: true }),
+		new Snapline({
+			enabled: true,
+			tolerance: 10,
+			sharp: true,
+			resizing: true,
+		}),
 	);
 	graph.use(new History({ enabled: true }));
 	graph.use(new Clipboard({ enabled: true }));
@@ -467,15 +446,18 @@ function initGraph() {
 		showPorts(node, false);
 	});
 
-	// ---- ★ 鼠标 hover 连线 → 显示删除按钮 ----
-	graph.on('edge:mouseenter', ({ edge }) => {
-		edge.addTools({
-			name: 'button-remove',
-			args: { distance: '50%', offset: { x: 0, y: 0 } },
-		});
-	});
-	graph.on('edge:mouseleave', ({ edge }) => {
-		edge.removeTools();
+	// ---- 点击连线后显示可拖动的折点 ----
+	let activeEdge = null;
+	graph.on('edge:click', ({ edge }) => {
+		if (activeEdge && activeEdge !== edge) activeEdge.removeTools();
+		activeEdge = edge;
+		edge.addTools([
+			{ name: 'vertices' },
+			{
+				name: 'button-remove',
+				args: { distance: '50%', offset: { x: 0, y: 0 } },
+			},
+		]);
 	});
 
 	// ---- ★ 点击节点 → 打开抽屉面板 ----
@@ -524,6 +506,10 @@ function initGraph() {
 		contextMenu.visible = false;
 		selectedCell.value = null;
 		selectedCellData.value = null;
+		if (activeEdge) {
+			activeEdge.removeTools();
+			activeEdge = null;
+		}
 	});
 
 	// ---- 历史事件 ----
@@ -535,11 +521,106 @@ function initGraph() {
 	// ---- 增删统计 ----
 	graph.on('cell:added', updateStats);
 	graph.on('cell:removed', updateStats);
+	graph.on('node:change:*', scheduleSave);
+	graph.on('edge:change:*', scheduleSave);
+	graph.on('cell:added', scheduleSave);
+	graph.on('cell:removed', scheduleSave);
 
 	// ---- 初始节点 ----
-	createStartEndNodes(graph);
-
 	graph.centerContent();
+}
+
+async function loadWorkflow() {
+	const graph = graphInstance.value;
+	if (!graph || !Number.isInteger(agentId) || agentId <= 0) {
+		if (graph) createStartEndNodes(graph);
+		return;
+	}
+
+	isLoadingWorkflow = true;
+	try {
+		const definition = await agentService.getWorkflow(agentId);
+		const saved = typeof definition === 'string' ? JSON.parse(definition) : definition;
+
+		if (Array.isArray(saved?.cells)) {
+			graph.fromJSON(saved);
+			graph.centerContent();
+		} else if (Array.isArray(saved?.nodes) && Array.isArray(saved?.edges)) {
+			graph.fromJSON(toGraphData(saved));
+			graph.centerContent();
+		} else {
+			createStartEndNodes(graph);
+			graph.centerContent();
+		}
+	} catch (error) {
+		console.error('加载工作流配置失败，使用默认配置', error);
+		createStartEndNodes(graph);
+		graph.centerContent();
+	} finally {
+		isLoadingWorkflow = false;
+		updateStats();
+	}
+}
+
+function toGraphData(workflow) {
+	const nodes = workflow.nodes.map((node) => ({
+		id: node.id,
+		shape: node.id === '__START__' ? 'circle' : 'rect',
+		x: node.x,
+		y: node.y,
+		width: node.id === '__START__' ? 80 : 180,
+		height: node.id === '__START__' ? 80 : 44,
+		label: node.label,
+		attrs: {
+			body: {
+				fill: node.id === '__START__' ? '#d9f7be' : '#e6f7ff',
+				stroke: node.id === '__START__' ? '#52c41a' : '#1890ff',
+				strokeWidth: node.id === '__START__' ? 2 : 1,
+				rx: node.id === '__START__' ? 40 : 8,
+				ry: node.id === '__START__' ? 40 : 8,
+			},
+			label: { fontSize: 13, fill: '#333' },
+		},
+		data: { type: node.type, config: node.config || {} },
+		ports: {
+			...makePortGroups(node.id === '__START__' ? '#52c41a' : '#1890ff'),
+			items: makePortItems(),
+		},
+	}));
+	const edges = workflow.edges.map((edge) => ({
+		id: edge.id,
+		shape: 'edge',
+		source: { cell: edge.source, port: 'port-out' },
+		target: { cell: edge.target, port: 'port-in' },
+		router: {
+			name: 'manhattan',
+			args: {
+				padding: 20,
+				startDirections: ['right'],
+				endDirections: ['left'],
+			},
+		},
+		connector: { name: 'rounded', args: { radius: 8 } },
+		attrs: {
+			line: { stroke: '#5F95FF', strokeWidth: 2, targetMarker: 'classic' },
+		},
+	}));
+	return { cells: [...nodes, ...edges] };
+}
+
+function scheduleSave() {
+	if (isLoadingWorkflow || !Number.isInteger(agentId) || agentId <= 0) return;
+	if (saveTimer) clearTimeout(saveTimer);
+	saveTimer = setTimeout(async () => {
+		try {
+			await agentService.saveWorkflow(
+				agentId,
+				JSON.stringify(graphInstance.value.toJSON()),
+			);
+		} catch (error) {
+			console.error('保存工作流配置失败', error);
+		}
+	}, 500);
 }
 
 // ========================================
@@ -547,6 +628,7 @@ function initGraph() {
 // ========================================
 function loadNodeData(node) {
 	const data = node.getData() || {};
+	const { type = '', config, ...legacyConfig } = data;
 	const label = node.attr('text/text') || '';
 	const fill = node.attr('body/fill') || '#ffffff';
 	const stroke = node.attr('body/stroke') || '#8f8f8f';
@@ -559,10 +641,8 @@ function loadNodeData(node) {
 		stroke,
 		strokeWidth,
 		rx,
-		type: data.type || '',
-		prompt: data.prompt || '',
-		temperature: data.temperature ?? 0.7,
-		model: data.model || 'gpt-4',
+		type,
+		config: config || legacyConfig,
 	};
 
 	selectedCellData.value = panelData;
@@ -609,7 +689,7 @@ function createStartEndNodes(graph) {
 // ========================================
 // 初始化 Stencil 节点库
 // ========================================
-function initStencil() {
+async function initStencil() {
 	const graph = graphInstance.value;
 
 	stencilInstance = new Stencil({
@@ -619,10 +699,7 @@ function initStencil() {
 		collapsable: false,
 		search: true,
 		placeholder: '搜索节点...',
-		groups: [
-			{ name: 'agents', title: '智能体组件', collapsed: false },
-			{ name: 'control', title: '流程控制', collapsed: false },
-		],
+		groups: [{ name: 'agents', title: '工作流节点', collapsed: false }],
 		layoutOptions: {
 			columns: 1,
 			columnWidth: 200,
@@ -634,30 +711,17 @@ function initStencil() {
 	graph.use(stencilInstance);
 	stencilContainerRef.value.appendChild(stencilInstance.container);
 
-	const agentNodes = [
-		graph.createNode(makeNodeConfig('LLM 模型', '#e6f7ff', '#1890ff', 'llm')),
-		graph.createNode(
-			makeNodeConfig('数据提取', '#f6ffed', '#52c41a', 'extractor'),
-		),
-		graph.createNode(
-			makeNodeConfig('知识检索', '#fff7e6', '#fa8c16', 'retriever'),
-		),
-		graph.createNode(makeNodeConfig('工具调用', '#f9f0ff', '#722ed1', 'tool')),
-		graph.createNode(makeNodeConfig('代码执行', '#fffbe6', '#faad14', 'code')),
-		graph.createNode(
-			makeNodeConfig('条件判断', '#fff1f0', '#f5222d', 'condition'),
-		),
-	];
-	stencilInstance.load(agentNodes, 'agents');
-
-	const controlNodes = [
-		graph.createNode(makeNodeConfig('循环节点', '#e6f4ff', '#1677ff', 'loop')),
-		graph.createNode(
-			makeNodeConfig('并行节点', '#e6f4ff', '#1677ff', 'parallel'),
-		),
-		graph.createNode(makeNodeConfig('等待节点', '#f5f5f5', '#8f8f8f', 'wait')),
-	];
-	stencilInstance.load(controlNodes, 'control');
+	try {
+		const definitions = await agentService.listWorkflowNodes();
+		const nodes = definitions.map((definition) =>
+			graph.createNode(
+				makeNodeConfig(definition.label, '#e6f7ff', '#1890ff', definition.type),
+			),
+		);
+		stencilInstance.load(nodes, 'agents');
+	} catch (error) {
+		console.error('加载工作流节点库失败', error);
+	}
 }
 
 // ========================================
@@ -786,6 +850,7 @@ function onFileSelected(e) {
 			graph.clearCells();
 			graph.fromJSON(data);
 			graph.centerContent();
+			scheduleSave();
 		} catch (err) {
 			console.error('导入失败:', err);
 		}
@@ -861,17 +926,16 @@ function onStyleChange() {
 	graph.stopBatch('update-style');
 }
 
-// 业务数据实时更新
-function onDataChange() {
+// 节点类型配置实时更新
+function onConfigChange(config) {
 	if (!selectedCell.value || !selectedCellData.value) return;
 	const graph = graphInstance.value;
 	const d = selectedCellData.value;
+	d.config = config;
 	graph.startBatch('update-data');
 	selectedCell.value.setData({
 		type: d.type,
-		prompt: d.prompt,
-		temperature: d.temperature,
-		model: d.model,
+		config,
 	});
 	graph.stopBatch('update-data');
 }
@@ -894,9 +958,7 @@ function applyChanges() {
 	});
 	selectedCell.value.setData({
 		type: d.type,
-		prompt: d.prompt,
-		temperature: d.temperature,
-		model: d.model,
+		config: d.config,
 	});
 	graph.stopBatch('apply-all');
 	// 更新快照
@@ -922,14 +984,16 @@ function onGlobalClick() {
 // ========================================
 onMounted(() => {
 	initGraph();
-	initStencil();
+	void initStencil();
 	initKeyboard();
+	void loadWorkflow();
 
 	document.addEventListener('click', onGlobalClick);
 	updateStats();
 });
 
 onBeforeUnmount(() => {
+	if (saveTimer) clearTimeout(saveTimer);
 	document.removeEventListener('click', onGlobalClick);
 	if (graphInstance.value) {
 		graphInstance.value.dispose();
@@ -1023,6 +1087,12 @@ onBeforeUnmount(() => {
 	color: #999;
 }
 
+.edge-hint {
+	margin-right: 16px;
+	font-size: 12px;
+	color: #64748b;
+}
+
 /* ───── 主体区域 ───── */
 .main-body {
 	display: flex;
@@ -1032,7 +1102,6 @@ onBeforeUnmount(() => {
 	min-height: 0;
 	height: auto;
 	box-sizing: border-box;
-	padding: 24px;
 	border: 1px solid #e2e8f0;
 	border-radius: 12px;
 	background: #f8fafc;
@@ -1040,11 +1109,13 @@ onBeforeUnmount(() => {
 
 /* ───── 左侧 Stencil 面板 ───── */
 .stencil-panel {
+	/* 作为 antv/x6 中Stencil的包含块 */
+	position: relative;
 	width: 240px;
 	flex-shrink: 0;
 	background: #fff;
 	border-right: 1px solid #e8e8e8;
-	overflow: auto;
+	overflow: hidden;
 }
 
 /* ───── 中间画布 ───── */

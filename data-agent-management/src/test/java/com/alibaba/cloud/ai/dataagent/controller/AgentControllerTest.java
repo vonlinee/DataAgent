@@ -80,6 +80,25 @@ class AgentControllerTest {
 	}
 
 	@Test
+	void getWorkflow_emptyDefinition_returnsDefaultWorkflow() {
+		when(agentService.findById(1L)).thenReturn(Agent.builder().id(1L).build());
+
+		String result = agentController.getWorkflow(1L);
+
+		assertTrue(result.contains("\"nodes\""));
+		assertTrue(result.contains("\"edges\""));
+		assertTrue(result.contains("\"intent_recognition\""));
+	}
+
+	@Test
+	void getWorkflow_savedDefinition_returnsSavedWorkflow() {
+		String savedDefinition = "{\"cells\":[]}";
+		when(agentService.findById(1L)).thenReturn(Agent.builder().id(1L).workflowDefinition(savedDefinition).build());
+
+		assertEquals(savedDefinition, agentController.getWorkflow(1L));
+	}
+
+	@Test
 	void deleteAgent_existingId_callsDeleteOnService() {
 		Agent agent = Agent.builder().id(1L).name("Test Agent").build();
 		when(agentService.findById(1L)).thenReturn(agent);

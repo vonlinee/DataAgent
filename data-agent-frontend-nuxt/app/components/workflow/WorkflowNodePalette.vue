@@ -2,25 +2,19 @@
 	Workflow Node Palette
 -->
 <script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import agentService, { type WorkflowNodeOption } from '~/services/agent';
+
 const emit = defineEmits<{ add: [type: string, label: string] }>();
-const nodes = [
-	'intent_recognition',
-	'evidence_recall',
-	'query_enhance',
-	'schema_recall',
-	'table_relation',
-	'feasibility_assessment',
-	'planner',
-	'plan_executor',
-	'sql_generate',
-	'semantic_consistency',
-	'sql_execute',
-	'python_generate',
-	'python_execute',
-	'python_analyze',
-	'report_generator',
-	'human_feedback',
-].map((type) => ({ type, label: type.replaceAll('_', ' '), description: '' }));
+const nodes = ref<WorkflowNodeOption[]>([]);
+
+onMounted(async () => {
+	try {
+		nodes.value = await agentService.listWorkflowNodes();
+	} catch (error) {
+		console.error('加载工作流节点库失败', error);
+	}
+});
 </script>
 <template>
 	<aside class="palette">

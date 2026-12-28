@@ -23,9 +23,14 @@ import com.alibaba.cloud.ai.dataagent.vo.ApiResponse;
 import lombok.AllArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -88,7 +93,17 @@ public class AgentController {
 
     @GetMapping("/{id}/workflow")
     public String getWorkflow(@PathVariable Long id) {
-        return checkAgentExists(id).getWorkflowDefinition();
+        String workflowDefinition = checkAgentExists(id).getWorkflowDefinition();
+        if (StringUtils.isNotBlank(workflowDefinition)) {
+            return workflowDefinition;
+        }
+        try (InputStreamReader reader = new InputStreamReader(
+                new ClassPathResource("workflow/default-workflow.json").getInputStream(), StandardCharsets.UTF_8)) {
+            return FileCopyUtils.copyToString(reader);
+        }
+        catch (IOException e) {
+            throw new IllegalStateException("Failed to load default workflow definition", e);
+        }
     }
 
     @PutMapping("/{id}/workflow")

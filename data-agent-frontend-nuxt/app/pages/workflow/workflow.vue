@@ -6,8 +6,8 @@ import { Graph, Shape } from '@antv/x6';
 import agentService from '~/services/agent';
 import WorkflowNodePalette from '~/components/workflow/WorkflowNodePalette.vue';
 import WorkflowNodeInspector from '~/components/workflow/WorkflowNodeInspector.vue';
-import { installDefaultPlugins } from '~/pages/workflow/graph-util';
-import type { WorkflowGraphGraph } from '~/pages/workflow/workflow-graph';
+import { installDefaultPlugins } from '~/pages/workflow/-graph-util';
+import type { WorkflowGraphGraph } from '~/pages/workflow/-workflow-graph';
 
 const route = useRoute();
 const agentId = Number(route.params.id);
