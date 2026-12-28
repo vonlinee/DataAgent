@@ -14,8 +14,15 @@
 				<button class="btn" @click="exportPNG">导出图片</button>
 				<button class="btn" @click="exportJSON">导出JSON</button>
 				<button class="btn" @click="triggerImport">导入JSON</button>
+				<button class="btn" :disabled="isSavingWorkflow" @click="saveWorkflowNow">
+					{{ isSavingWorkflow ? '保存中…' : '保存工作流' }}
+				</button>
 			</div>
 			<div class="toolbar-right">
+				<label class="autosave-toggle">
+					<input v-model="autoSaveEnabled" type="checkbox" />
+					<span>自动保存</span>
+				</label>
 				<span class="edge-hint">选中连线后拖动线段调整折点</span>
 				<span class="status">{{ nodeCount }} 节点 · {{ edgeCount }} 连线</span>
 			</div>
@@ -199,6 +206,8 @@ let stencilInstance = null;
 const agentId = Number(useRoute().params.id);
 let saveTimer = null;
 let isLoadingWorkflow = false;
+const autoSaveEnabled = ref(false);
+const isSavingWorkflow = ref(false);
 
 const canUndo = ref(false);
 const canRedo = ref(false);
@@ -609,18 +618,36 @@ function toGraphData(workflow) {
 }
 
 function scheduleSave() {
-	if (isLoadingWorkflow || !Number.isInteger(agentId) || agentId <= 0) return;
+	if (
+		!autoSaveEnabled.value ||
+		isLoadingWorkflow ||
+		!Number.isInteger(agentId) ||
+		agentId <= 0
+	)
+		return;
 	if (saveTimer) clearTimeout(saveTimer);
 	saveTimer = setTimeout(async () => {
-		try {
-			await agentService.saveWorkflow(
-				agentId,
-				JSON.stringify(graphInstance.value.toJSON()),
-			);
-		} catch (error) {
-			console.error('保存工作流配置失败', error);
-		}
+		await saveWorkflowNow();
 	}, 500);
+}
+
+async function saveWorkflowNow() {
+	if (!Number.isInteger(agentId) || agentId <= 0 || isSavingWorkflow.value) return;
+	if (saveTimer) {
+		clearTimeout(saveTimer);
+		saveTimer = null;
+	}
+	isSavingWorkflow.value = true;
+	try {
+		await agentService.saveWorkflow(
+			agentId,
+			JSON.stringify(graphInstance.value.toJSON()),
+		);
+	} catch (error) {
+		console.error('保存工作流配置失败', error);
+	} finally {
+		isSavingWorkflow.value = false;
+	}
 }
 
 // ========================================
@@ -1091,6 +1118,20 @@ onBeforeUnmount(() => {
 	margin-right: 16px;
 	font-size: 12px;
 	color: #64748b;
+}
+
+.autosave-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 16px;
+	font-size: 12px;
+	color: #475569;
+	white-space: nowrap;
+}
+
+.autosave-toggle input {
+	accent-color: #1677ff;
 }
 
 /* ───── 主体区域 ───── */
